@@ -1,9 +1,9 @@
 import * as T from "three";
-import { halls, local, random } from "./world.js";
+import { random } from "./math.js";
 import { mesh, paint, group, unlit, tube, glow, v, texture } from "./art.js";
 
 // The beam, wall and furniture positions also define the mount and camera colliders.
-export function lodges(scene, objects) {
+export function lodges({ scene, objects, halls }, { seed = 823 } = {}) {
   const timber = paint(0x542738),
     gold = paint(0xe6a052, { metalness: 0.19 }),
     plaster = paint(0xffcd87),
@@ -32,16 +32,16 @@ export function lodges(scene, objects) {
   shingles.wrapS = shingles.wrapT = T.RepeatWrapping;
   shingles.repeat.set(4, 2);
   halls.forEach((h, index) => {
-    const r = random(823 + index),
+    const r = random(seed + index),
       root = group(scene, h.x, h.y, h.z),
       inside = group(root);
     root.rotation.y = h.angle;
     rooms.push({ root, inside });
-    const roof = paint([0x743ab8, 0x246985, 0xbc4253][index], {
+    const roof = paint(h.roof ?? [0x743ab8, 0x246985, 0xbc4253][index % 3], {
       map: shingles,
       side: T.DoubleSide,
     });
-    const fabric = paint([0x972745, 0x186792, 0xc25724][index]);
+    const fabric = paint(h.fabric ?? [0x972745, 0x186792, 0xc25724][index % 3]);
     const box = (parent, mat, x, y, z, w, a, b) =>
       mesh(parent, new T.BoxGeometry(w, a, b), mat, x, y, z);
     function solid(x, z, r) {

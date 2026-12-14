@@ -10,7 +10,6 @@ import {
   random,
   TAU,
 } from "./world.js";
-import { outcrop } from "./stone.js";
 
 const { sin, cos } = Math;
 // A local palette and a recurring object make each stretch identifiable even
@@ -25,7 +24,7 @@ const regions = {
   "Silverleaf Pass": [0xd0fff3, 0x459898],
 };
 
-export function wayside(scene, objects) {
+export function wayside(scene, objects, rock) {
   const r = random(4793);
   const stones = [],
     spires = [],
@@ -33,7 +32,7 @@ export function wayside(scene, objects) {
     poles = [],
     leaves = [],
     ribbons = [];
-  const { geo, mat } = outcrop();
+  const { geo, mat } = rock;
   const bronze = paint(0xbf7b49, { metalness: 0.35, roughness: 0.45 });
   const timber = paint(0x513247);
   const shard = new T.OctahedronGeometry(1);

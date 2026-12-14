@@ -4,7 +4,7 @@ import * as T from "three";
 // Shared by weather, water, trails, canopy and understory. X east, Z south.
 export const contact = { value: new T.Vector4() };
 export const heading = { value: new T.Vector2() };
-const count = 14;
+const count = 9;
 export const air = { value: new T.Vector2(1, 0) };
 export const drift = { value: new T.Vector2() };
 const contacts = {
@@ -12,7 +12,14 @@ const contacts = {
 };
 let previous = -1,
   slot = 0;
-export function advanceField(t, dt, storm, player, facing = 0) {
+export function advanceField(
+  t,
+  dt,
+  storm,
+  player,
+  facing = 0,
+  speedOnGround = 0,
+) {
   contact.value.set(
     player.x,
     player.z,
@@ -40,11 +47,13 @@ export function advanceField(t, dt, storm, player, facing = 0) {
     slot = (slot + 1) % count;
     previous = t;
   }
+  // Let the last moving sample decay naturally when the rider stops.
+  if (speedOnGround < 0.1 || player.lift > 0.38) return;
   samples[slot].set(
     player.x,
     player.z,
-    player.mounted ? 1.27 : 0.9,
-    Math.max(0, 0.88 - (player.lift || 0) * 0.91),
+    player.mounted ? 0.94 : 0.64,
+    Math.min(0.55, 0.31 + speedOnGround * 0.034),
   );
 }
 
@@ -76,15 +85,15 @@ export function sway(shader, layer) {
           vec4 stamp=contacts[i];
           vec2 diff=center-stamp.xy;
           float radius=max(.01,stamp.z);
-          float k=(1.-smoothstep(.025,radius,length(diff)))*smoothstep(.0,.76,stamp.w);
+          float k=(1.-smoothstep(.025,radius,length(diff)))*smoothstep(.0,.48,stamp.w);
           if(k>bend){
             bend=k;
             away=(diff+vec2(.01,.007))/max(.09,length(diff));
           }
         }
         float flex=${fern ? "clamp(position.y*1.45,0.,1.)" : "uv.y*(1.-.68*smoothstep(1.35,3.,length(instanceMatrix[1].xyz)))"};
-        transformed.y*=1.-.69*bend*min(1.,1.55/length(instanceMatrix[1].xyz));
-        offset+=away*.83*bend*flex;
+        float flutter=.68+.32*sin(24.*bend+center.x+center.y);
+        offset+=away*min(.14,.17*length(instanceMatrix[1].xyz))*bend*flutter*flex;
       }
     `
     }

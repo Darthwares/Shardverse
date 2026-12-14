@@ -1,27 +1,58 @@
-import { height, shore, road, clamp } from "./world.js";
-// Original score in D Dorian. Each bar is scheduled against the audio clock.
-const chords = [
-  [38, 45, 53, 60],
-  [34, 41, 50, 57],
-  [41, 48, 55, 57],
-  [36, 43, 52, 62],
-  [38, 45, 53, 64],
-  [43, 50, 57, 59],
-  [34, 41, 50, 57],
-  [36, 43, 50, 55],
-];
-const tune = [
-  [69, 72, 74],
-  [77, 76],
-  [72, 69, 67],
-  [64],
-  [65, 69, 76],
-  [74, 71],
-  [69, 65, 62],
-  [67, 64],
-];
-const hz = (n) => 440 * 2 ** ((n - 69) / 12);
-export function sound() {
+import { clamp } from "./math.js";
+import { playlist } from "./assets/playlist.js";
+export function sound(score, { height, shore, road }, tracks = []) {
+  let mode = tracks.length ? "recording" : "instrumental",
+    queue,
+    media,
+    retry,
+    mix,
+    active = 0,
+    failed = false;
+  function select(value, index = 0) {
+    mode = value;
+    retry = null;
+    if (!ctx) return;
+    scoreBus.gain.setTargetAtTime(
+      mode === "instrumental" ? 1 : 0,
+      ctx.currentTime,
+      0.12,
+    );
+    if (mode !== "recording") {
+      queue?.stop();
+      return;
+    }
+    if (!queue) {
+      media = new Audio();
+      media.ontimeupdate = media.ondurationchange = () => {
+        if (mode === "recording" && Number.isFinite(media.duration))
+          api.onProgress?.(media.currentTime, media.duration);
+      };
+      ctx.createMediaElementSource(media).connect(gain(mix, 0.74));
+      queue = playlist(
+        media,
+        tracks,
+        (i) => {
+          active = i;
+          api.onTrack?.(i);
+        },
+        (error) => {
+          if (error?.name === "NotAllowedError") {
+            retry = () => select("recording", active);
+            return;
+          }
+          console.warn(
+            "Soundtrack unavailable",
+            media.error?.message ?? error?.message,
+          );
+          failed = true;
+          select("instrumental");
+          api.onFallback?.();
+        },
+      );
+    }
+    failed = false;
+    queue.play(index);
+  }
   let ctx,
     master,
     echo,
@@ -30,6 +61,7 @@ export function sound() {
     rain,
     fire,
     music,
+    scoreBus,
     forest,
     next,
     bar = 0,
@@ -78,11 +110,14 @@ export function sound() {
   function start() {
     if (ctx) {
       if (ctx.state === "suspended") ctx.resume();
+      retry?.();
       return;
     }
     ctx = new AudioContext();
     master = gain(ctx.destination, 0.62);
-    music = gain(master, 0.78);
+    mix = gain(master, 0.78);
+    scoreBus = gain(mix, mode === "instrumental" ? 1 : 0);
+    music = gain(scoreBus, 1);
     forest = gain(master, 0.72);
     const impulse = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate);
     noise = ctx.createBuffer(2, ctx.sampleRate * 8, ctx.sampleRate);
@@ -96,7 +131,7 @@ export function sound() {
       }
     echo = ctx.createConvolver();
     echo.buffer = impulse;
-    echo.connect(gain(master, 0.35));
+    echo.connect(gain(scoreBus, 0.35));
     music.connect(echo);
     rustle(forest, "lowpass", 340, 0.38);
     rustle(forest, "bandpass", 1200, 0.046);
@@ -105,62 +140,15 @@ export function sound() {
     water = rustle(forest, "bandpass", 3200, 0);
     next = ctx.currentTime + 0.07;
     call = next + 1;
-  }
-  function score(t) {
-    const notes = chords[bar % 8];
-    notes.forEach((n, i) => {
-      for (const detune of [0.997, 1.003])
-        tone(
-          music,
-          t,
-          hz(n) * detune,
-          0.039,
-          2.6,
-          9,
-          i < 2 ? "triangle" : "sine",
-          detune < 1 ? -0.48 : 0.48,
-        );
-    });
-    const pattern = [0, 1, 3, 2, 1, 2, 3, 1];
-    pattern.forEach((idx, i) => {
-      const f = hz(notes[idx] + 12);
-      tone(
-        music,
-        t + i * 0.625,
-        f,
-        0.059,
-        0.014,
-        2.9,
-        "sine",
-        Math.sin(i) * 0.48,
-      );
-      tone(music, t + i * 0.625, f * 2.003, 0.011, 0.01, 1.35);
-    });
-    if (bar % 16 < 12)
-      tune[bar % 8].forEach((n, i) => {
-        const f = hz(n);
-        tone(
-          music,
-          t + 0.36 + i * 1.25,
-          f,
-          0.068,
-          0.35,
-          2.9,
-          "sine",
-          0.13,
-          f * 1.003,
-        );
-        tone(music, t + 0.36 + i * 1.25, f * 2, 0.009, 0.32, 2.5);
-      });
-    bar++;
+    select(mode);
   }
   function update(p, phase, gait, climate, room, landed) {
     if (!ctx) return;
     const t = ctx.currentTime;
-    if (t > next - 0.24) {
+    if (mode === "instrumental" && t > next - 0.24) {
       next = Math.max(t, next);
-      score(next);
-      next += 5;
+      score.play({ ctx, music, tone }, next, bar++);
+      next += score.seconds;
     }
     rain.gain.setTargetAtTime(
       climate.condition === "Rain" ? (room ? 0.063 : 0.26) : 0,
@@ -264,9 +252,20 @@ export function sound() {
   document.addEventListener("visibilitychange", () => {
     if (ctx) document.hidden ? ctx.suspend() : ctx.resume();
   });
-  return {
+  const api = {
     start,
     update,
+    select,
+    seek(t) {
+      if (mode === "recording" && Number.isFinite(media?.duration))
+        media.currentTime = t;
+    },
+    get failed() {
+      return failed;
+    },
+    get muted() {
+      return muted;
+    },
     toggle() {
       start();
       muted = !muted;
@@ -275,11 +274,12 @@ export function sound() {
     },
     volume(which, value) {
       start();
-      (which === "music" ? music : forest).gain.setTargetAtTime(
+      (which === "music" ? mix : forest).gain.setTargetAtTime(
         value,
         ctx.currentTime,
         0.1,
       );
     },
   };
+  return api;
 }

@@ -1,12 +1,11 @@
 import { drift, contact, heading } from "./field.js";
 import { climate } from "./climate.js";
-import { swatches, strokes } from "./painted.js";
+import { strokes } from "./painted.js";
 import * as T from "three";
 import { noise, paint, mesh } from "./art.js";
 import { height, road, shore } from "./world.js";
-export function ground(scene) {
-  const tex = noise(),
-    palette = swatches();
+export function ground(scene, palette) {
+  const tex = noise();
   const mat = paint(0xffffff, { roughness: 1 });
   mat.onBeforeCompile = (s) => {
     s.uniforms.tick = time;

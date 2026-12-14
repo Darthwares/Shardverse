@@ -1,6 +1,6 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { TAU, random } from "./world.js";
+import { TAU, random } from "./math.js";
 export const v = (...xyz) => new T.Vector3(...xyz);
 export const color = (c) => new T.Color(c);
 export const paint = (c, props) =>
@@ -111,23 +111,26 @@ export function texture(size, draw) {
   t.anisotropy = 4;
   return t;
 }
-export const haze = texture(128, (ctx, s) => {
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [p, a] of [
-    [0, 1],
-    [0.1, 0.7],
-    [0.24, 0.35],
-    [0.5, 0.11],
-    [1, 0],
-  ])
-    g.addColorStop(p, "rgba(255,255,255," + a + ")");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, s, s);
-});
+let cachedHaze;
+export function haze() {
+  return (cachedHaze ??= texture(128, (ctx, s) => {
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    for (const [p, a] of [
+      [0, 1],
+      [0.1, 0.7],
+      [0.24, 0.35],
+      [0.5, 0.11],
+      [1, 0],
+    ])
+      g.addColorStop(p, "rgba(255,255,255," + a + ")");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+  }));
+}
 export function glow(parent, c, x, y, z, size, opacity = 1) {
   const sprite = new T.Sprite(
     new T.SpriteMaterial({
-      map: haze,
+      map: haze(),
       color: c,
       transparent: true,
       blending: T.AdditiveBlending,

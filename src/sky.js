@@ -90,7 +90,7 @@ export function sky(scene, objects, time) {
       pts,
       new T.PointsMaterial({
         size: 2.2,
-        map: haze,
+        map: haze(),
         transparent: true,
         fog: false,
         depthWrite: false,
@@ -254,7 +254,7 @@ export function sky(scene, objects, time) {
       new T.PointsMaterial({
         size: 0.81,
         color: 0x66efff,
-        map: haze,
+        map: haze(),
         blending: T.AdditiveBlending,
         opacity: 0.55,
         transparent: true,
@@ -266,7 +266,7 @@ export function sky(scene, objects, time) {
   particles.setAttribute("position", new T.Float32BufferAttribute(motes, 3));
   const specks = new T.PointsMaterial({
     size: 0.43,
-    map: haze,
+    map: haze(),
     transparent: true,
     blending: T.AdditiveBlending,
     depthWrite: false,

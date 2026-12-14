@@ -109,7 +109,7 @@ function marker(c, x, y, heading) {
   c.fill();
   c.restore();
 }
-export function hud(audio, reset, travel) {
+export function hud(audio, reset, travel, lament) {
   const map = cartography(),
     radar = $("radar").getContext("2d"),
     compass = $("compass").getContext("2d"),
@@ -196,14 +196,74 @@ export function hud(audio, reset, travel) {
       travel(h);
       panel.close();
     }).title = "Travel to " + h.name;
-  function open(isMap, almanac = false) {
+  const instrumental = { name: "Six Bells" };
+  const variants = [...lament.recordings, instrumental, ...lament.takes];
+  let selected;
+  function choose(take) {
+    selected = take;
+    $("trackTime").hidden = !take.file;
+    $("seek").value = 0;
+    $("elapsed").textContent = "0:00";
+    $("duration").textContent = "";
+    const external = take.id && !take.file;
+    $("composition").textContent =
+      take.title || (take === instrumental ? take.name : lament.title);
+    $("songs").classList.toggle("streaming", !!external);
+    Array.from($("performances").children).forEach((b, i) =>
+      b.setAttribute("aria-pressed", variants[i] === take),
+    );
+    $("listen").replaceChildren();
+    $("atSuno").hidden = !take.id;
+    if (take.id) $("atSuno").href = "https://suno.com/song/" + take.id;
+    if (external) {
+      const frame = document.createElement("iframe");
+      frame.title = take.name + " · " + take.title;
+      frame.allow = "autoplay; encrypted-media";
+      frame.src = "https://suno.com/embed/" + take.id;
+      $("listen").append(frame);
+      $("songHelp").textContent =
+        "Press play in Suno, then return to the trail. Choose Lament or Echoes to resume the background playlist.";
+    } else {
+      $("songHelp").textContent = take.file
+        ? "Lament and Echoes alternate as you ride. Six Bells plays the instrumental. Choral and Solo open Suno."
+        : audio.failed
+          ? "The recording couldn’t load. Playing Six Bells instead. Select Lament or Echoes to retry."
+          : "Six minutes of harp, strings and bells, performed in your browser.";
+    }
+  }
+  for (const take of variants)
+    button("performances", take.name, () => {
+      if (audio.muted) $("mute").click();
+      if (take === selected) return;
+      if (take.file) audio.select("recording", lament.recordings.indexOf(take));
+      else {
+        choose(take);
+        audio.select(take.id ? "stream" : "instrumental");
+      }
+    });
+  const songTime = (t) =>
+    Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+  audio.onProgress = (time, duration) => {
+    $("elapsed").textContent = songTime(time);
+    $("duration").textContent = songTime(duration);
+    $("seek").max = duration;
+    $("seek").value = time;
+  };
+  $("seek").oninput = (e) => audio.seek(Number(e.target.value));
+  audio.onTrack = (i) => choose(lament.recordings[i]);
+  audio.onFallback = () => choose(instrumental);
+  choose(variants[0]);
+  $("continueRide").onclick = () => panel.close();
+  $("songs").onclick = () => open(false, false, true);
+  function open(isMap, almanac = false, songs = false) {
     if (panel.open) {
       panel.close();
       return;
     }
     $("almanac").hidden = !almanac;
     if (almanac) sync();
-    $("options").hidden = isMap || almanac;
+    $("score").hidden = !songs;
+    $("options").hidden = isMap || almanac || songs;
     $("mapview").hidden = !isMap;
     if (isMap) atlas(current);
     panel.showModal();
@@ -221,6 +281,10 @@ export function hud(audio, reset, travel) {
       ? document.exitFullscreen()
       : document.documentElement.requestFullscreen();
   $("mute").onclick = () => {
+    if (selected.id && !selected.file) {
+      choose(instrumental);
+      audio.select("instrumental");
+    }
     $("waves").setAttribute(
       "d",
       audio.toggle() ? "M16 9l6 6m0-6-6 6" : "M16 8q4 4 0 8m3-11q7 7 0 14",
@@ -229,6 +293,7 @@ export function hud(audio, reset, travel) {
   for (const id of ["music", "forest"])
     $(id).oninput = (e) => audio.volume(id, e.target.value / 100);
   addEventListener("pointerdown", audio.start);
+  addEventListener("click", audio.start);
   addEventListener("keydown", (e) => {
     if (e.repeat) return;
     audio.start();
@@ -236,6 +301,7 @@ export function hud(audio, reset, travel) {
       e.preventDefault();
       open(false);
     }
+    if (e.code === "KeyL") open(false, false, true);
     if (e.code === "KeyT") open(false, true);
     if (e.code === "KeyM") open(true);
     if (e.code === "KeyV") $("mute").click();

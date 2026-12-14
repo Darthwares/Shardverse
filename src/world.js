@@ -1,20 +1,12 @@
+import { TAU, clamp, smooth } from "./math.js";
+export { TAU, clamp, smooth, random } from "./math.js";
 // World coordinates are map units. Speeds and distances are in metres.
 export const METRES = 2.65;
-export const TAU = Math.PI * 2,
-  START = 180,
+export const START = 180,
   RUN = 7,
   MOUNT = 2 * RUN,
   EDGE = 292;
 const { sin, cos, hypot, atan2, abs } = Math;
-export const clamp = (x, l, h) => Math.min(h, Math.max(l, x));
-export function smooth(l, h, x) {
-  const v = clamp((x - l) / (h - l), 0, 1);
-  return v * v * (3 - 2 * v);
-}
-export function random(seed) {
-  return () =>
-    (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-}
 export function radius(a) {
   return (
     START + 14 * sin(5 * a) ** 3 + 6 * (cos(12 * a) - 1) + 3 * (1 - cos(21 * a))

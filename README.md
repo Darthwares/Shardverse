@@ -16,7 +16,7 @@ A day takes 12 minutes of play. At midnight, the forest advances to the next sea
 
 [Start at Mirrorwater](https://darthwares.github.io/Shardverse/?view=mirrorwater) to follow the bronze rings of the Drowned Road. Try running off the bank between the markers. You can wade back up the gentler western shore. Steep walls stop uphill movement, including repeated jumps. Falling carries no damage.
 
-Watch grass and ferns part behind the rider, follow the wind in the ribbons and cape, and look for temporary hoofprints or boot prints. The nearest lantern casts a moving shadow. Read the [zone design notes](ZONES.md) for the current landmarks and ideas for future discoveries.
+Watch grass and ferns rustle as the rider passes, follow the wind in the ribbons and cape, and look for temporary hoofprints or boot prints. The nearest lantern casts a moving shadow. Read the [zone design notes](ZONES.md) for the current landmarks and ideas for future discoveries.
 
 ## Project goals
 
@@ -25,6 +25,16 @@ Watch grass and ferns part behind the rider, follow the wind in the ribbons and 
 3. **Make a shard easy to build.** Separate shared movement and simulation from rendering. Give contributors a documented way to add terrain, original assets, encounters, and quests.
 4. **Give groups a reason to play together.** Build server-authoritative movement first, then tab targeting, cooperative roles, loot, and encounters. Make it possible to join friends without a long prerequisite grind.
 5. **Connect worlds through portals.** Let a shard advertise destinations and let the receiving server decide which appearance, inventory, and progression data it accepts.
+
+## Soundtrack
+
+Click or press a key to start **The Last Light of Mirrorwater**. [Lament](https://suno.com/song/9ab495b6-559b-4529-9406-a21bae946733) and [Echoes](https://suno.com/song/5567319d-77d0-4e4e-b50f-e15882ff126f) alternate in the background for about 10 minutes 49 seconds per cycle. Both recordings were generated with Suno Pro using original lyrics. The game hosts the files directly.
+
+Press **L** to switch songs, seek or choose **Six Bells**, the six-minute instrumental that also plays if a file fails to load. Choral and Solo open optional Suno players for the earlier song _Where the Sixth Bell Sleeps_. Start a stream in the player, then return to the trail. Select Lament or Echoes to resume the in-game playlist.
+
+## Shared assets
+
+[Open Asset Studio](https://darthwares.github.io/Shardverse/studio.html) to preview the rigs, buildings, forest, terrain and instrumental. The [contribution guide](CONTRIBUTING.md) walks through loading a pack, adding a prop and testing its preview.
 
 ## Ride
 
@@ -47,6 +57,7 @@ Use a desktop browser with WebGL 2, hardware acceleration, a keyboard, and a mou
 | Left drag / right drag | Orbit the camera / steer                                                                           |
 | Mouse wheel            | Zoom all the way in to enter first person. Scroll back to leave.                                   |
 | M                      | Open or close the map                                                                              |
+| L                      | Soundtrack, song position and arrangements                                                         |
 | Escape                 | Controls and separate music and forest volume sliders                                              |
 | V / F / H              | Toggle sound, fullscreen, or interface                                                             |
 | Home                   | Return to Moonveil Grove                                                                           |
@@ -68,9 +79,9 @@ Open the local address printed by Vite and keep the terminal running while you p
 - [World](src/world.js) defines the mathematical terrain, paths, movement and obstacles. The map and renderer sample the same functions. One map unit spans 2.65 metres.
 - [Ground](src/ground.js), [forest](src/flora.js), [sky](src/sky.js), and [ruins](src/ruins.js) use generated geometry, procedural textures, instancing, shadows, animated water, fog, and light shafts. Hemisphere and rim lights approximate bounced light.
 - [Painted ground](src/painted.js) mixes rotated brush marks in world space. [The skyline](src/horizon.js) adds distant ridges beyond the playable area. [Climate](src/climate.js) controls the seasonal colors and local precipitation. [The halls](src/halls.js) share a timber frame, interior furnishings and collision layout.
-- [Moonstag](src/stag.js) builds the mount and rider and animates their gait and cloak. [Sound](src/sound.js) synthesizes the score, ambience, and hoofbeats using Web Audio.
+- [The actor controller](src/stag.js) animates a 21-bone Moonstag and a 16-bone Wayfarer with procedural gait, terrain-aware legs and a saddle socket. [Sound](src/sound.js) mixes recordings, synthesized music, ambience and hoofbeats using Web Audio.
 - [HUD](src/hud.js) draws the compass, local map, and zone atlas. [Main](src/main.js) connects controls, camera, simulation, and rendering.
 
-The forest takes inspiration from the scale and twilight palette of Ashenvale in World of Warcraft. The landscape, models, textures, and audio are original to this demo. This independent project is unaffiliated with Blizzard Entertainment.
+The forest takes inspiration from the scale and twilight palette of Ashenvale in World of Warcraft. The landscape, models, textures and score were created for this demo. No Blizzard game assets or recordings are included. This independent project is unaffiliated with Blizzard Entertainment.
 
 Three.js is distributed under the [MIT license](public/three-license.txt). Cinzel is distributed under the [SIL Open Font License](public/cinzel-license.txt).

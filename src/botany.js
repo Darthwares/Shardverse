@@ -1,5 +1,5 @@
 import { texture } from "./art.js";
-import { TAU } from "./world.js";
+import { TAU } from "./math.js";
 
 export const plant = {
   bent: 0,

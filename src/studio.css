@@ -1,0 +1,259 @@
+@import "@fontsource/cinzel/latin-600.css";
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --gold: #f6d998;
+  --ice: #83ebe1;
+  --line: #ffffff1c;
+  font: 14px system-ui;
+  color: #f8f2e5;
+  background: #0e1020;
+}
+body {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  grid-template-rows: 72px 1fr;
+  height: 100dvh;
+}
+header,
+footer,
+button,
+#motion {
+  display: flex;
+  align-items: center;
+}
+header {
+  grid-column: 1/-1;
+  padding: 0 26px;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+}
+b {
+  font: 600 21px Cinzel;
+  letter-spacing: 0.14em;
+  color: #fff2ce;
+}
+header span {
+  border-left: 1px solid #695973;
+  padding-left: 19px;
+  color: #ccc8de;
+}
+a {
+  color: var(--gold);
+  text-decoration: none;
+  font-weight: 500;
+}
+a:hover {
+  text-decoration: underline;
+}
+header a,
+footer span {
+  margin-left: auto;
+}
+aside {
+  border-right: 1px solid var(--line);
+  padding: 25px 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  gap: 22px;
+  background: #131528;
+}
+h2,
+small,
+h3 {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin: 0;
+  color: var(--ice);
+}
+h2,
+aside a,
+h3 {
+  padding-left: 11px;
+}
+aside a {
+  margin-top: auto;
+  font-size: 13px;
+}
+h3 {
+  margin: 20px 0 5px;
+  color: #a59ebb;
+  font-size: 10px;
+}
+h3:first-child {
+  margin-top: 0;
+}
+button {
+  font: inherit;
+  background: transparent;
+  cursor: pointer;
+  color: #ddddeb;
+  border: 1px solid transparent;
+  padding: 10px 13px;
+  border-radius: 6px;
+}
+nav button {
+  width: 100%;
+  text-align: left;
+  gap: 10px;
+  padding: 10px;
+  font-size: 13px;
+}
+nav button:before {
+  content: "◇";
+  color: #9486b1;
+}
+nav button[aria-pressed="true"]:before {
+  content: "◆";
+  color: var(--gold);
+}
+button:hover {
+  background: #ffffff0d;
+  color: #fff;
+}
+button[aria-pressed="true"] {
+  color: var(--gold);
+  background: #f0c47512;
+  border-color: #ffdf993d;
+}
+#rig[aria-pressed="true"],
+#play,
+#copy {
+  color: var(--ice);
+  border-color: #83ebe144;
+}
+main {
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  background: radial-gradient(
+    ellipse at 51% 45%,
+    #3d506f 0%,
+    #242b4b 40%,
+    #121425 82%
+  );
+  overflow: hidden;
+}
+canvas {
+  width: 100%;
+  height: calc(100% - 60px);
+  touch-action: none;
+  cursor: grab;
+}
+canvas:active {
+  cursor: grabbing;
+}
+section {
+  position: absolute;
+  left: 30px;
+  top: 24px;
+  pointer-events: none;
+  text-shadow: 0 2px 6px #0b1126;
+}
+h1 {
+  font: 600 clamp(20px, 2.4vw, 34px) Cinzel;
+  margin: 4px 0;
+  color: #ffefcc;
+}
+#meta,
+footer span {
+  color: #c4c5d8;
+  font-size: 13px;
+}
+#reset {
+  position: absolute;
+  right: 25px;
+  top: 24px;
+  background: #11132788;
+  font-size: 22px;
+  padding: 5px 12px;
+}
+#controls {
+  position: absolute;
+  bottom: 83px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#motion,
+#play {
+  background: #101329ec;
+  border: 1px solid #bda77963;
+  border-radius: 9px;
+  white-space: nowrap;
+  padding: 5px;
+  box-shadow: 0 5px 22px #080b1d44;
+}
+#play {
+  padding: 13px 26px;
+}
+footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60px;
+  padding: 0 28px;
+  gap: 18px;
+  background: #0f1122e8;
+  border-top: 1px solid var(--line);
+}
+code {
+  color: #e8d6a7;
+}
+#copy {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 840px) {
+  body {
+    grid-template-columns: 1fr;
+    grid-template-rows: 59px auto 1fr;
+  }
+  header {
+    padding: 0 14px;
+    gap: 8px;
+  }
+  b {
+    font-size: 15px;
+  }
+  header a {
+    font-size: 12px;
+  }
+  header span,
+  footer span,
+  h3,
+  h2,
+  aside a {
+    display: none;
+  }
+  aside {
+    padding: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+  nav {
+    display: flex;
+  }
+  nav button {
+    width: auto;
+    white-space: nowrap;
+  }
+  #motion button {
+    padding: 9px 7px;
+    font-size: 12px;
+  }
+  section {
+    left: 16px;
+    top: 16px;
+  }
+  footer {
+    padding: 0 15px;
+  }
+}

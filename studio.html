@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Shardverse • Asset Studio</title>
+    <script>
+      if (location.protocol === "file:")
+        location.replace(
+          "https://darthwares.github.io/Shardverse/studio.html" + location.hash,
+        );
+    </script>
+  </head>
+  <body>
+    <header>
+      <svg width="29" height="42" viewBox="0 0 32 46" aria-hidden="true">
+        <path
+          d="M16 1 31 23 16 45 1 23Z"
+          fill="none"
+          stroke="#ffda93"
+          stroke-width="1.5"
+        />
+        <path d="M16 7 25 23 16 39 7 23Z" fill="#57cfe0" />
+        <path d="M16 7V23H7Z" fill="white" />
+        <path d="M16 23H25L16 39Z" fill="#008295" />
+      </svg>
+      <b>Shardverse</b><span>Asset Studio</span
+      ><a href="./">Enter Ashenvale &nbsp; ↗</a>
+    </header>
+    <aside>
+      <h2>Shared library</h2>
+      <nav id="catalogue"></nav>
+      <a
+        href="https://github.com/Darthwares/Shardverse/blob/main/CONTRIBUTING.md"
+        target="_blank"
+        rel="noopener"
+        >Contribution guide ↗</a
+      >
+    </aside>
+    <main>
+      <canvas
+        id="stage"
+        aria-label="Asset viewer. Drag to rotate, scroll to zoom."
+      ></canvas>
+      <section>
+        <small id="category"></small>
+        <h1 id="title"></h1>
+        <div id="meta"></div>
+      </section>
+      <button id="reset" aria-label="Reset view" title="Reset view">↺</button>
+      <div id="controls">
+        <div id="motion">
+          <button data-mode="idle">Idle</button
+          ><button data-mode="stride">Stride</button
+          ><button data-mode="run">Run</button
+          ><button data-mode="jump">Jump</button
+          ><button id="rig">Skeleton</button>
+        </div>
+        <button id="play" hidden>Play score</button>
+      </div>
+      <footer>
+        <code id="key"></code><button id="copy">Copy ID</button
+        ><span>Drag to rotate &nbsp; · &nbsp; Scroll to zoom</span>
+      </footer>
+    </main>
+    <script type="module" src="/src/studio.js"></script>
+  </body>
+</html>

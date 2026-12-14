@@ -1,10 +1,9 @@
 import * as T from "three";
 import { noise, paint } from "./art.js";
-import { climate } from "./climate.js";
 
 // Distort a bevelled silhouette, then paint in world space. Neighboring
 // boulders share strata, with no UV seam or repeated decal around their edges.
-export function outcrop() {
+export function outcrop({ climate }) {
   const geo = new T.DodecahedronGeometry(1, 1);
   const a = geo.attributes.position;
   for (let i = 0; i < a.count; i++) {

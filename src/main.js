@@ -1,8 +1,9 @@
+import { actors } from "./stag.js";
 import { wayside } from "./wayside.js";
 import { traces } from "./traces.js";
 import { advanceField } from "./field.js";
 import { climate, advance, precipitation } from "./climate.js";
-import { lodges } from "./halls.js";
+import { loadAshenvale, lament } from "./shards/ashenvale.js";
 import * as T from "three";
 import { landmarks } from "./ruins.js";
 import { hud } from "./hud.js";
@@ -16,6 +17,8 @@ import {
   follow,
   radius,
   height,
+  shore,
+  road,
   footing,
   clamp,
   ride,
@@ -28,7 +31,7 @@ import {
 import { sky } from "./sky.js";
 import { ground } from "./ground.js";
 import { forest } from "./flora.js";
-import { stag } from "./stag.js";
+
 import { v } from "./art.js";
 const canvas = document.querySelector("#world");
 const gl = new T.WebGLRenderer({
@@ -49,16 +52,21 @@ function resize() {
 resize();
 addEventListener("resize", resize);
 const objects = new Obstacles(),
-  time = ground(scene),
+  assets = loadAshenvale(scene, objects),
+  time = ground(scene, assets.palette),
   lighting = sky(scene, objects, time),
-  trees = forest(scene, objects),
-  buildings = lodges(scene, objects),
+  trees = forest(scene, objects, assets),
+  buildings = assets.buildings(),
   weather = precipitation(scene),
   trail = traces(scene),
-  mount = stag(scene),
+  mount = actors(scene, assets.mount, assets.rider, {
+    interior,
+    footing,
+    metres: METRES,
+  }),
   ruins = landmarks(scene, objects),
-  details = wayside(scene, objects);
-mount.root.scale.setScalar(1 / METRES);
+  details = wayside(scene, objects, assets.rock);
+
 const p = {
   mounted: true,
   side: 0,
@@ -127,8 +135,8 @@ function travel(h) {
   pitch = 0.215;
   camHeight = height(p.x, p.z);
 }
-const audio = sound(),
-  ui = hud(audio, reset, travel);
+const audio = sound(assets.score, { height, road, shore }, lament.recordings),
+  ui = hud(audio, reset, travel, lament);
 ui.panel.addEventListener("beforetoggle", () => {
   if (document.pointerLockElement === canvas) document.exitPointerLock();
 });
@@ -294,7 +302,7 @@ function frame(ms) {
   gait +=
     (Math.min(1, moved / (dt * (p.mounted ? 11 : 6.9))) - gait) *
     (1 - Math.exp(-dt * 12));
-  advanceField(time.value, dt, climate.storm.value, p, facing);
+  advanceField(time.value, dt, climate.storm.value, p, facing, moved / dt);
   const room = interior(p.x, p.z);
   mount.root.position.set(p.x, y + lift + (room ? 0.11 : 0), p.z);
   mount.root.rotation.set(
@@ -316,6 +324,7 @@ function frame(ms) {
     dt,
     p.mounted,
     facing,
+    p.speed,
   );
   buildings(mount.root.position, time.value);
   ruins(mount.root.position, time.value);

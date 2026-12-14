@@ -406,3 +406,83 @@ input {
     display: none;
   }
 }
+#score {
+  width: min(430px, 74vw);
+  text-align: center;
+  padding: 12px 0 0;
+}
+#score small {
+  color: #83e7da;
+  letter-spacing: 0.21em;
+  font-size: 10px;
+}
+#score h1 {
+  font-size: 22px;
+  margin: 10px 0 17px;
+}
+#performances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: center;
+}
+#performances button,
+#continueRide {
+  background: #201d36;
+  border: 1px solid #b79c674d;
+  border-radius: 5px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+#performances button[aria-pressed="true"],
+#continueRide {
+  border-color: #deb973;
+  color: #ffdf98;
+  background: #3a2c32;
+}
+#trackTime {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 10px 0;
+  font-size: 12px;
+  color: #ffdf98;
+  font-variant-numeric: tabular-nums;
+}
+#trackTime input {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+#listen iframe {
+  width: 100%;
+  height: 215px;
+  border: 0;
+  border-radius: 9px;
+  margin-top: 16px;
+}
+#songHelp {
+  color: #e3dcef;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 14px auto;
+  max-width: 360px;
+}
+#atSuno {
+  color: #8ae5df;
+  font-size: 13px;
+}
+#continueRide {
+  display: block;
+  margin: 18px auto 0;
+  padding: 10px 24px;
+}
+#songs.streaming {
+  color: #83ffe8;
+  border-color: #83ffe8;
+}
+@media (max-width: 1100px) {
+  #hints {
+    display: none;
+  }
+}

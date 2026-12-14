@@ -63,7 +63,7 @@ export function traces(scene) {
       mist ? cloud : fleck,
       mist
         ? new T.MeshBasicMaterial({
-            map: haze,
+            map: haze(),
             transparent: true,
             depthWrite: false,
           })

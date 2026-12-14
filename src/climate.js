@@ -65,7 +65,7 @@ export function precipitation(scene) {
       : new T.Points(
           g,
           new T.PointsMaterial({
-            map: haze,
+            map: haze(),
             size: 0.169,
             transparent: true,
             depthWrite: false,

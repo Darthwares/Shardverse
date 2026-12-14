@@ -2,13 +2,13 @@ import { sway } from "./field.js";
 import * as T from "three";
 import { batch, color, merge } from "./art.js";
 import { herbarium, plant as p } from "./botany.js";
-import { climate } from "./climate.js";
-import { height, road, clearing, random, TAU } from "./world.js";
+
+import { random, TAU } from "./math.js";
 
 const { sin, cos } = Math;
 export const detailRange = 91;
 
-function leaves(map, fine) {
+function leaves(map, fine, climate) {
   const mat = new T.MeshLambertMaterial({
     map,
     side: T.DoubleSide,
@@ -86,7 +86,7 @@ function clump(count) {
     ),
   );
 }
-function scatter(parent, shape, mat, items) {
+function scatter(height, parent, shape, mat, items) {
   if (!items.length) return;
   const geo = shape.clone();
   geo.setAttribute(
@@ -183,7 +183,7 @@ function pond() {
     batch(root, lotus, silk, blooms, false);
   };
 }
-function raft(x, z, r, pads, blooms) {
+function raft(height, x, z, r, pads, blooms) {
   for (let i = 0; i < 12; i++) {
     const a = r() * TAU,
       d = Math.sqrt(r()) * 3.9,
@@ -215,11 +215,14 @@ function raft(x, z, r, pads, blooms) {
   }
 }
 
-export function understory() {
-  const r = random(81245),
+export function understory(
+  { height, road, clearing, climate, allowLilies = () => true },
+  { seed = 81245 } = {},
+) {
+  const r = random(seed),
     map = herbarium(),
-    fine = leaves(map, true),
-    coarse = leaves(map, false);
+    fine = leaves(map, true, climate),
+    coarse = leaves(map, false, climate);
   const herbs = clump(3),
     shrubs = clump(5),
     water = pond();
@@ -235,14 +238,8 @@ export function understory() {
       if (clearing(x, z, 2) || d < 3.6) continue;
       const f = patch(x, z);
       if (y < -0.38) {
-        // Leave the shrine's bright reflection and the open sea clear.
-        if (
-          x > -239 &&
-          Math.hypot(x - 115, z + 58) > 21 &&
-          k < (y > -3 ? 19 : 5) &&
-          f > -0.5
-        )
-          raft(x, z, r, pads, blooms);
+        if (allowLilies(x, z) && k < (y > -3 ? 19 : 5) && f > -0.5)
+          raft(height, x, z, r, pads, blooms);
         continue;
       }
       const shade = 0.73 + r() * 0.57;
@@ -313,8 +310,8 @@ export function understory() {
         }
       }
     }
-    scatter(root, shrubs, coarse, patches);
-    scatter(lush, herbs, fine, small);
+    scatter(height, root, shrubs, coarse, patches);
+    scatter(height, lush, herbs, fine, small);
     water(root, pads, blooms);
   };
 }
