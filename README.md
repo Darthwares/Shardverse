@@ -2,6 +2,8 @@
 
 [Play Shard 01 in your browser](https://darthwares.github.io/Shardverse/)
 
+Share the play link with friends. Everyone gets an independent single-player session. No download or GitHub account is required.
+
 Shardverse is a browser RPG project built around worlds called **shards**. The long-term goal is for a group of friends or a larger community to run a world of their own, set its rules, and invite players through a link.
 
 **Shard 01 · Ashenvale** is the first playable landscape. You arrive in Moonveil Grove on a white stag. Follow the lanterns beneath the eastern gate, take the crossroads across Mirrorwater, or leave the trail for the western shore. A full lap of the outer road covers about 3.22 km and takes about 3 minutes 51 seconds on the Moonstag.
@@ -48,14 +50,14 @@ Use a desktop browser with WebGL 2, hardware acceleration, a keyboard, and a mou
 
 ## Run locally
 
-Use Node.js 22.15 or later in the 22 series, or a current LTS release.
+Opening `index.html` from your file manager takes you to the hosted release. To run your own checkout, open a terminal in the Shardverse folder. Use Node.js 22.15 or later in the 22 series, or a current LTS release.
 
 ```sh
 npm ci
-npm run dev
+npm start
 ```
 
-Open the local address printed by Vite. Run `npm test` to check travel speed, collision handling, and the guided route. Run `npm run build` and `npm run preview` to try the production build. The generated `dist/` directory can be served by a static web host.
+Open the local address printed by Vite and keep the terminal running while you play. The default is `http://127.0.0.1:5178/`. If that port is busy, Vite prints the next available one. `npm run dev` also works. Run `npm test` to check travel speed, collision handling, and the guided route. Run `npm run build` and `npm run preview` to try the production build. The generated `dist/` directory can be served by a static web host.
 
 ## How the shard works
 

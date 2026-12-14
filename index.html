@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Shardverse • Ashenvale</title>
+    <script>
+      // Local HTML files cannot load the game's ES modules directly.
+      if (location.protocol === "file:") {
+        location.replace("https://darthwares.github.io/Shardverse/");
+      }
+    </script>
     <style>
       body {
         margin: 0;
@@ -19,6 +25,37 @@
   <body>
     <canvas id="world"></canvas>
     <div id="loading">Entering Ashenvale…</div>
+    <script>
+      function startupFailure(message) {
+        const loading = document.getElementById("loading");
+        if (!loading) return;
+        loading.setAttribute("role", "alert");
+        loading.style.cssText =
+          "position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#130e29;color:#fff;padding:32px;z-index:99;letter-spacing:normal;font:18px/1.6 system-ui";
+        loading.textContent = message;
+      }
+      if (location.protocol !== "file:") {
+        const canvas = document.getElementById("world");
+        canvas.addEventListener("webglcontextcreationerror", () => {
+          startupFailure(
+            "Shardverse needs WebGL 2. Turn on graphics acceleration in your browser, restart it and reload this page.",
+          );
+        });
+        function failed(event) {
+          const loading = document.getElementById("loading");
+          if (!loading || loading.hasAttribute("role")) return;
+          if (
+            event instanceof ErrorEvent ||
+            event.target instanceof HTMLScriptElement
+          ) {
+            startupFailure(
+              "Shardverse couldn’t start. Reload the page to retry. If this continues, open the browser console for the error.",
+            );
+          }
+        }
+        window.addEventListener("error", failed, true);
+      }
+    </script>
     <main id="hud">
       <header>
         <svg viewBox="0 0 60 72" width="48" height="60">
