@@ -4,9 +4,13 @@
 
 Shardverse is a browser RPG project built around worlds called **shards**. The long-term goal is for a group of friends or a larger community to run a world of their own, set its rules, and invite players through a link.
 
-**Shard 01 · Ashenvale** is the first playable landscape. You arrive in Moonveil Grove on a white stag. Follow the lanterns beneath the eastern gate, take the crossroads across Mirrorwater, or leave the trail for the western shore. A full lap of the outer road covers about 2.13 km and takes around two and a half minutes.
+**Shard 01 · Ashenvale** is the first playable landscape. You arrive in Moonveil Grove on a white stag. Follow the lanterns beneath the eastern gate, take the crossroads across Mirrorwater, or leave the trail for the western shore. A full lap of the outer road covers about 3.22 km and takes about 3 minutes 51 seconds on the Moonstag.
 
 The current release is a single-player Three.js exploration demo. It runs locally in the browser. Multiplayer, enemies, quests, and persistent characters are future work.
+
+The road forks just below the starting overlook. Keep straight to ride into Starlight Inn or bear left for the lakeside gate. The map also offers travel to the doorsteps of Starlight Inn, Northwind Lodge, and Amber Hall. You can enter on foot or mounted.
+
+A day takes 12 minutes of play. At midnight, the forest advances to the next season. Auto weather alternates clear skies with showers or winter snow. Press **T** to pick a season, set the hour, pause the clock, or choose clear skies, rain, or snow independently.
 
 ## Project goals
 
@@ -23,12 +27,19 @@ Use a desktop browser with WebGL 2, hardware acceleration, a keyboard, and a mou
 | Input                  | Action                                                                                             |
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | W / S                  | Ride forward / back up                                                                             |
-| A / D                  | Turn left / right                                                                                  |
-| Arrow keys             | Alternate riding controls                                                                          |
-| Shift                  | Hold for the base pace of 7 m/s. Normal mounted travel is 14 m/s (+100%).                          |
+| A / D                  | Strafe left / right                                                                                |
+| Arrow keys             | Up / down to move, left / right to turn                                                            |
+| Shift                  | Hold for half speed. Run at 7 m/s on foot or gallop at 14 m/s (+100%).                             |
+| X                      | Mount or dismount                                                                                  |
+| Space                  | Jump                                                                                               |
+| Q                      | Toggle continuous forward travel. You can steer with the mouse or arrow keys.                      |
+| B                      | Toggle first person. Click the scene for mouse look, then press Escape to release.                 |
+| C                      | Recenter the camera                                                                                |
+| T                      | Sky, seasons, clock, and weather                                                                   |
+| Both mouse buttons     | Move forward and steer                                                                             |
 | R                      | Toggle a guided circuit. From a side trail, this places you on the outer road. Steer to take over. |
 | Left drag / right drag | Orbit the camera / steer                                                                           |
-| Mouse wheel            | Zoom                                                                                               |
+| Mouse wheel            | Zoom all the way in to enter first person. Scroll back to leave.                                   |
 | M                      | Open or close the map                                                                              |
 | Escape                 | Controls and separate music and forest volume sliders                                              |
 | V / F / H              | Toggle sound, fullscreen, or interface                                                             |
@@ -48,8 +59,9 @@ Open the local address printed by Vite. Run `npm test` to check travel speed, co
 
 ## How the shard works
 
-- [World](src/world.js) defines the mathematical terrain, paths, movement and obstacles. The map and renderer sample the same functions. One map unit spans 1.75 metres.
+- [World](src/world.js) defines the mathematical terrain, paths, movement and obstacles. The map and renderer sample the same functions. One map unit spans 2.65 metres.
 - [Ground](src/ground.js), [forest](src/flora.js), [sky](src/sky.js), and [ruins](src/ruins.js) use generated geometry, procedural textures, instancing, shadows, animated water, fog, and light shafts. Hemisphere and rim lights approximate bounced light.
+- [Painted ground](src/painted.js) mixes rotated brush marks in world space. [The skyline](src/horizon.js) adds distant ridges beyond the playable area. [Climate](src/climate.js) controls the seasonal colors and local precipitation. [The halls](src/halls.js) share a timber frame, interior furnishings and collision layout.
 - [Moonstag](src/stag.js) builds the mount and rider and animates their gait and cloak. [Sound](src/sound.js) synthesizes the score, ambience, and hoofbeats using Web Audio.
 - [HUD](src/hud.js) draws the compass, local map, and zone atlas. [Main](src/main.js) connects controls, camera, simulation, and rendering.
 

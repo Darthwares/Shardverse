@@ -1,5 +1,6 @@
 import "./ui.css";
-import { random, height, road, TAU, EDGE } from "./world.js";
+import { climate as sky, seasons } from "./climate.js";
+import { random, halls, height, road, TAU, EDGE } from "./world.js";
 const $ = (id) => document.getElementById(id);
 function cartography() {
   const map = document.createElement("canvas");
@@ -26,7 +27,7 @@ function cartography() {
               ? "#694e39"
               : h < 0.65
                 ? "#75baad"
-                : h > 14
+                : h > 30
                   ? "hsl(38 20% " + l + "%)"
                   : "hsl(" +
                     (153 + 16 * Math.cos(x * 0.033)) +
@@ -41,7 +42,7 @@ function cartography() {
       h = height(x, z);
     if (h < 1 || road(x, z) < 6) continue;
     const s = 1.5 + 2.6 * r();
-    if (h > 13) {
+    if (h > 30) {
       c.fillStyle = "#35373a";
       c.beginPath();
       c.moveTo(x - s * 2, z);
@@ -66,6 +67,27 @@ function cartography() {
   c.beginPath();
   c.arc(0, 0, EDGE, 0, TAU);
   c.stroke();
+  for (const h of halls) {
+    c.save();
+    c.translate(h.x, h.z);
+    c.fillStyle = "#ffdf93";
+    c.strokeStyle = "#351832";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-8, -1);
+    c.lineTo(0, -9);
+    c.lineTo(8, -1);
+    c.lineTo(6, -1);
+    c.lineTo(6, 7);
+    c.lineTo(-6, 7);
+    c.lineTo(-6, -1);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#381834";
+    c.fillRect(-2, 1, 4, 6);
+    c.restore();
+  }
   return map;
 }
 function marker(c, x, y, heading) {
@@ -87,7 +109,7 @@ function marker(c, x, y, heading) {
   c.fill();
   c.restore();
 }
-export function hud(audio, reset) {
+export function hud(audio, reset, travel) {
   const map = cartography(),
     radar = $("radar").getContext("2d"),
     compass = $("compass").getContext("2d"),
@@ -119,16 +141,74 @@ export function hud(audio, reset) {
     c.restore();
     marker(c, 480 + p.x * 1.5, 480 + p.z * 1.5, p.angle);
   }
-  function open(isMap) {
+  const clock = () =>
+    [Math.floor(sky.hour), Math.floor((sky.hour % 1) * 60)]
+      .map((v) => String(v).padStart(2, "0"))
+      .join(":");
+  function button(group, name, action) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.onclick = action;
+    $(group).append(b);
+    return b;
+  }
+  const modes = ["Auto", "Clear", "Rain", "Snow"];
+  const preset = [6.3, 12, 17.65, 0];
+  function sync() {
+    $("clock").value = clock();
+    $("hour").value = sky.hour;
+    $("cycle").checked = sky.running;
+    for (const [id, k] of [
+      ["seasons", sky.season],
+      ["weather", modes.indexOf(sky.weather)],
+      ["hours", preset.indexOf(sky.hour)],
+    ])
+      Array.from($(id).children).forEach((b, i) =>
+        b.setAttribute("aria-pressed", i === k),
+      );
+  }
+  seasons.forEach((name, i) =>
+    button("seasons", name, () => {
+      sky.season = i;
+      sync();
+    }),
+  );
+  modes.forEach((name) =>
+    button("weather", name, () => {
+      sky.weather = name;
+      sync();
+    }),
+  );
+  ["Dawn", "Noon", "Dusk", "Night"].forEach((name, i) =>
+    button("hours", name, () => {
+      sky.hour = preset[i];
+      sync();
+    }),
+  );
+  $("hour").oninput = (e) => {
+    sky.hour = Number(e.target.value);
+    sync();
+  };
+  $("cycle").onchange = (e) => (sky.running = e.target.checked);
+  $("resume").onclick = () => panel.close();
+  for (const h of halls)
+    button("destinations", h.name, () => {
+      travel(h);
+      panel.close();
+    }).title = "Travel to " + h.name;
+  function open(isMap, almanac = false) {
     if (panel.open) {
       panel.close();
       return;
     }
-    $("options").hidden = isMap;
+    $("almanac").hidden = !almanac;
+    if (almanac) sync();
+    $("options").hidden = isMap || almanac;
     $("mapview").hidden = !isMap;
     if (isMap) atlas(current);
     panel.showModal();
   }
+  $("climate").onclick = () => open(false, true);
   $("mini").onclick = () => open(true);
   $("settings").onclick = () => open(false);
   document.querySelector(".close").onclick = () => panel.close();
@@ -156,6 +236,7 @@ export function hud(audio, reset) {
       e.preventDefault();
       open(false);
     }
+    if (e.code === "KeyT") open(false, true);
     if (e.code === "KeyM") open(true);
     if (e.code === "KeyV") $("mute").click();
     if (e.code === "KeyF") $("expand").click();
@@ -163,9 +244,13 @@ export function hud(audio, reset) {
   });
   return {
     panel,
-    draw(p, angle, region, auto, slow) {
+    draw(p, angle, region, auto, slow, cruise) {
       current = p;
       if (frames++ % 2) return;
+      const status =
+        seasons[sky.season] + "  ·  " + sky.condition + "  ·  " + clock();
+      if ($("conditions").textContent !== status)
+        $("conditions").textContent = status;
       const s = 176;
       radar.drawImage(
         map,
@@ -185,10 +270,18 @@ export function hud(audio, reset) {
       radar.fillRect(0, 0, 318, 318);
       marker(radar, 159, 159, p.angle);
       $("region").textContent = region;
+      $("traveler").textContent = p.mounted ? "Moonstag" : "Wayfarer";
+      $("toggle").textContent = p.mounted ? "Dismount" : "Mount";
       $("pace").textContent =
-        (auto ? "Guided ride  ·  " : "") +
-        (slow ? "Base speed" : "+100% Mount speed");
-      $("hints").style.opacity = Math.abs(p.speed) > 0.3 ? 0 : 1;
+        (auto ? "Guided ride  ·  " : cruise ? "Auto ride  ·  " : "") +
+        (p.mounted
+          ? slow
+            ? "Base speed"
+            : "+100% Mount speed"
+          : slow
+            ? "Walking"
+            : "On foot");
+      $("hints").style.opacity = Math.hypot(p.speed, p.side) > 0.3 ? 0 : 1;
       const c = compass;
       c.clearRect(0, 0, 720, 72);
       c.fillStyle = "#fae1aa";

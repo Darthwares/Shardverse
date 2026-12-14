@@ -1,5 +1,6 @@
+import { climate } from "./climate.js";
 import * as T from "three";
-import { random, TAU, height, road, shore } from "./world.js";
+import { random, TAU, height, road, clearing } from "./world.js";
 import { color, batch, paint, texture, merge, sweep, v } from "./art.js";
 const { sin, cos, PI } = Math;
 function bark() {
@@ -229,6 +230,26 @@ export function forest(scene, objects, time) {
     const mat = paint(0xffffff, { map, side: T.DoubleSide, alphaTest: 0.44 });
     mat.onBeforeCompile = (s) => {
       s.uniforms.time = time;
+      s.uniforms.season = climate.seasonIndex;
+      s.uniforms.frost = climate.snow;
+      s.vertexShader =
+        "uniform float season;uniform float frost;\n" +
+        s.vertexShader.replace(
+          "#include <color_vertex>",
+          `#include <color_vertex>
+ float variation=fract(instanceMatrix[3].x*.157+instanceMatrix[3].z*.233);
+ ${
+   wind === 0.15
+     ? `
+ if(season==1.)vColor.rgb=mix(vec3(.012,.088,.139),vec3(.11,.47,.24),variation);
+ if(season==2.)vColor.rgb=mix(vec3(.55,.026,.052),vec3(1.,.52,.052),variation);
+ vColor.rgb=mix(vColor.rgb,vec3(.49,.68,.94),frost*.93);`
+     : `
+ if(season==2.)vColor.rgb=mix(vColor.rgb,vec3(.51,.27,.055),.67);
+ vColor.rgb=mix(vColor.rgb,vec3(.68,.79,.92),frost*.88);`
+ }
+ `,
+        );
       s.vertexShader =
         "uniform float time;\n" +
         s.vertexShader.replace(
@@ -253,47 +274,95 @@ export function forest(scene, objects, time) {
   const types = Array.from({ length: 4 }, () => tree(r)),
     frond = fern(r);
   const chunks = [];
+  const farTrunk = sweep(
+    [
+      [0, -1, 0, 2.3],
+      [0.4, 2, 0, 1.4],
+      [-0.38, 6, 0.4, 1.27],
+      [0.38, 12, -0.34, 1.1],
+      [0, 18, 1, 0.45],
+    ],
+    8,
+    1,
+    0.08,
+  );
+  const distantLeaves = merge(
+    Array.from({ length: 12 }, (_, k) =>
+      new T.PlaneGeometry(15, 10)
+        .rotateX(-0.5)
+        .rotateY(k * 2.4)
+        .translate(5 * cos(k * 2.4), 13 + k * 0.6, 5 * sin(k * 2.4)),
+    ),
+  );
+  const farWood = paint(0x4e395c, { map });
+  const elder = [
+    [206, -13, 5.8],
+    [148, 25, 6],
+    [12, -149, 6.4],
+    [-95, 12, 6],
+    [-120, 105, 7],
+    [203, -134, 7.8],
+    [-95, -194, 5.8],
+    [41, 214, 6.5],
+    [5, 68, 5],
+  ];
+  for (const [x, z, w] of elder) objects.add(x, z, w * 1.81);
   for (let i = -320; i < 320; i += 40)
     for (let j = -320; j < 320; j += 40) {
       const root = new T.Group();
       scene.add(root);
       const lush = new T.Group();
       root.add(lush);
-      chunks.push({ root, lush, x: i + 20, z: j + 20 });
+      const detail = new T.Group(),
+        far = new T.Group();
+      root.add(detail, far);
+      chunks.push({ root, lush, detail, far, x: i + 20, z: j + 20 });
       const trees = [],
         stones = [],
         herbs = [],
         flowers = [],
         ferns = [];
       const type = types[Math.floor(r() * 4)];
-      if (i === 160 && j === -40) {
-        trees.push([
-          199,
-          height(199, -14) - 0.68,
-          -14,
-          3.42,
-          3.46,
-          3.42,
-          0.59,
-          color(0xd45ee8),
-        ]);
-        objects.add(199, -14, 6.7);
-      }
-      for (let k = 0; k < 22; k++) {
+      for (const [gx, gz, width] of elder)
+        if (gx >= i && gx < i + 40 && gz >= j && gz < j + 40) {
+          trees.push([
+            gx,
+            height(gx, gz) - 1.7,
+            gz,
+            width,
+            width * 1.24,
+            width,
+            0.59,
+            color(0xd45ee8),
+          ]);
+        }
+      for (let k = 0; k < 13; k++) {
         const x = i + r() * 40,
           z = j + r() * 40,
           y = height(x, z),
           d = road(x, z),
-          size = 0.58 + r() ** 3 * 1.93;
+          size = 1.01 + r() ** 2.4 * 2.2;
         if (
-          d < 4 + 4.1 * size ||
+          clearing(x, z, size * 4) ||
+          d < 6 + 4.1 * size ||
           y < 0.25 ||
           objects
             .near(x, z)
             .some((o) => Math.hypot(x - o.x, z - o.z) < o.r + size * 1.65)
         )
           continue;
-        if (x > 133 && x < 188 && z < 6 && z > -60) continue;
+        if (x > 23 && x < 218 && z < 18 && z > -316) {
+          if (z > -155 || x < 172) {
+            if (z > -182 || size > 1.38 || r() < 0.7) continue;
+          }
+        }
+        if (x > 85 && x < 142 && z < 30) continue;
+        if (
+          Math.abs(z - 16 * Math.sin(x / 35)) < 21 ||
+          Math.abs(x + 35 * sin(z / 50)) < 20
+        )
+          continue;
+        if (d < 25 && r() < 0.68) continue;
         objects.add(x, z, 1.48 * size + 0.65);
         const tint = color(
           [0xb366ef, 0x8049ce, 0x5f67cf, 0xe479e8, 0x914ee3, 0x36bfac][
@@ -314,20 +383,28 @@ export function forest(scene, objects, time) {
         ]);
       }
       batch(
-        root,
+        detail,
         type[0],
         wood,
         trees.map((item) => item.slice(0, 7)),
       );
-      batch(root, type[1], crowns, trees, false);
+      batch(
+        far,
+        farTrunk,
+        farWood,
+        trees.map((t) => t.slice(0, 7)),
+        false,
+      );
+      batch(detail, type[1], crowns, trees, false);
+      batch(far, distantLeaves, crowns, trees, false);
       for (let k = 0; k < 48; k++) {
         const x = i + r() * 40,
           z = j + r() * 40,
           y = height(x, z),
           size = 0.23 + 2.3 * r() ** 4,
           d = road(x, z);
-        if (y < -1 || d < 3.8 + size) continue;
-        if (size > 0.53) objects.add(x, z, size + 0.42);
+        if (clearing(x, z, size) || y < -1 || d < 4.4 + size) continue;
+        if (size > 0.53) objects.add(x, z, size + 0.33, size * 2.2);
         stones.push([
           x,
           y - 0.19,
@@ -341,12 +418,12 @@ export function forest(scene, objects, time) {
           r(),
         ]);
       }
-      batch(root, stone, rock, stones);
+      batch(detail, stone, rock, stones);
       for (let k = 0; k < 2160; k++) {
         const x = i + r() * 40,
           z = j + r() * 40,
           d = road(x, z);
-        if (d < 2.7 + r() * 1.15) continue;
+        if (clearing(x, z) || d < 2.7 + r() * 1.15) continue;
         const y = height(x, z);
         if (y < 0) continue;
         const size = 0.29 + r() * 0.73,
@@ -385,8 +462,10 @@ export function forest(scene, objects, time) {
   return (x, z) => {
     for (const c of chunks) {
       const d = Math.hypot(c.x - x, c.z - z);
-      c.root.visible = d < 145;
-      c.lush.visible = d < 64;
+      c.root.visible = true;
+      c.detail.visible = d < 166;
+      c.far.visible = !c.detail.visible;
+      c.lush.visible = d < 78;
     }
   };
 }

@@ -32,6 +32,35 @@ button:focus-visible {
 #world:active {
   cursor: grabbing;
 }
+#pov {
+  display: none;
+  position: absolute;
+  bottom: 38px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  text-align: center;
+}
+.first #hints {
+  display: none;
+}
+.first #pov {
+  display: block;
+}
+.first.locked #pov {
+  display: none;
+}
+.first #hud::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff7d7;
+  box-shadow: 0 0 3px #060312;
+}
 #loading {
   position: fixed;
   inset: 0;
@@ -231,6 +260,7 @@ h1 {
   text-align: center;
   margin: 0 0 16px;
 }
+#almanac,
 #options {
   width: min(320px, 72vw);
 }
@@ -245,6 +275,62 @@ label {
 input {
   accent-color: #7ee0d5;
 }
+#climate {
+  position: absolute;
+  top: 96px;
+  left: 37px;
+  pointer-events: auto;
+  padding: 6px 11px;
+  border: 1px solid #b7a47580;
+  background: #07102880;
+  border-radius: 22px;
+  color: #ffe6a9;
+  text-shadow: 0 1px 4px #010014;
+  font: 500 12px system-ui;
+  letter-spacing: 0.055em;
+}
+#seasons,
+#weather,
+#hours,
+#destinations {
+  display: flex;
+  gap: 5px;
+}
+#almanac fieldset {
+  border: 0;
+  padding: 0;
+  margin: 18px 0;
+}
+#almanac legend {
+  padding: 0 0 9px;
+}
+#almanac div button,
+#destinations button {
+  font: 500 13px system-ui;
+  padding: 9px 1px;
+  border: 1px solid #ac8e605c;
+  border-radius: 4px;
+  flex: 1;
+}
+#almanac button[aria-pressed="true"],
+#destinations button:hover {
+  background: #c7a16d30;
+  border-color: #ffe1a2;
+  color: #ffe1a2;
+}
+#hour {
+  width: 100%;
+  margin: 6px 0 15px;
+}
+.note {
+  font-size: 13px;
+  color: #cbc7d6;
+  line-height: 1.6;
+}
+#destinations {
+  margin-top: 14px;
+}
+#resume,
 #return {
   width: 100%;
   border: 1px solid var(--edge);
@@ -253,13 +339,23 @@ input {
   font: 15px Cinzel;
 }
 #atlas {
-  width: min(74vh, 80vw);
+  width: min(65vh, 80vw);
   border: 1px solid var(--edge);
 }
 [hidden] {
   display: none !important;
 }
+@media (max-width: 1100px) {
+  #hints span:last-child {
+    display: none;
+  }
+}
 @media (max-width: 960px) {
+  #climate {
+    top: 84px;
+    left: 20px;
+    font-size: 11px;
+  }
   #hints {
     gap: 10px;
   }

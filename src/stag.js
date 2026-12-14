@@ -10,7 +10,7 @@ import {
   haze,
   texture,
 } from "./art.js";
-import { TAU } from "./world.js";
+import { TAU, smooth, clamp, METRES } from "./world.js";
 export function stag(scene) {
   const root = group(scene),
     body = group(root, 0, 1.32, 0),
@@ -99,15 +99,19 @@ export function stag(scene) {
     ],
     16,
   );
-  const legs = [];
+  const legs = [],
+    ears = [],
+    arms = [];
   for (const side of [-1, 1]) {
     oval(head, dark, side * 0.165, 0.101, -0.226, 0.045, 0.052, 0.047);
     oval(head, light, side * 0.19, 0.11, -0.241, 0.023, 0.025, 0.026);
-    tube(head, fur, [
-      [side * 0.12, 0.154, 0, 0.053],
-      [side * 0.31, 0.24, 0.05, 0.086, 0.058],
-      [side * 0.48, 0.33, 0.13, 0.004],
-    ]);
+    ears.push(
+      tube(head, fur, [
+        [side * 0.12, 0.154, 0, 0.053],
+        [side * 0.31, 0.24, 0.05, 0.086, 0.058],
+        [side * 0.48, 0.33, 0.13, 0.004],
+      ]),
+    );
     const branch = (pts, m = tip) =>
       tube(
         head,
@@ -214,6 +218,30 @@ export function stag(scene) {
   }
   oval(body, leather, 0, 0.33, 0.035, 0.423, 0.14, 0.55);
   const rider = group(body, 0, 0.42, 0.01);
+  const seated = [],
+    boots = [];
+  const walker = group(root, 0, 0.94, 0);
+  for (const side of [-1, 1]) {
+    const hip = group(walker, side * 0.138, 0, 0),
+      knee = group(hip, 0, -0.44, -0.02);
+    boots.push({ hip, knee, side });
+    tube(hip, leather, [
+      [0, 0.05, 0, 0.11],
+      [0, -0.17, 0, 0.139],
+      [0, -0.44, -0.02, 0.094],
+    ]);
+    oval(knee, gilt, 0, 0, -0.047, 0.114, 0.112, 0.087);
+    tube(knee, dark, [
+      [0, 0.042, 0, 0.09],
+      [0, -0.135, 0.031, 0.118],
+      [0, -0.391, 0.021, 0.078],
+    ]);
+    tube(knee, gilt, [
+      [0, -0.098, 0.02, 0.124],
+      [0, -0.136, 0.02, 0.125],
+    ]);
+    oval(knee, dark, 0, -0.422, -0.051, 0.103, 0.08, 0.199);
+  }
   tube(
     rider,
     cloak,
@@ -239,22 +267,71 @@ export function stag(scene) {
       [x * 1.1, -0.582, -0.117, 0.062],
     ]);
     oval(rider, dark, x * 1.1, -0.58, -0.2, 0.094, 0.089, 0.181);
-    tube(rider, cloak, [
-      [side * 0.18, 0.576, 0, 0.122],
-      [side * 0.313, 0.341, -0.09, 0.097],
-      [side * 0.21, 0.26, -0.45, 0.065],
+    seated.push(...rider.children.slice(-3));
+    const arm = group(rider, side * 0.21, 0.55, 0);
+    arms.push(arm);
+    tube(arm, cloak, [
+      [0, 0.026, 0, 0.122],
+      [side * 0.103, -0.209, -0.09, 0.097],
+      [0, -0.29, -0.45, 0.065],
     ]);
-    oval(rider, gilt, side * 0.26, 0.548, 0, 0.151, 0.111, 0.174);
-    oval(rider, leather, side * 0.21, 0.26, -0.461, 0.072, 0.085, 0.088);
+    oval(arm, leather, 0, -0.29, -0.461, 0.072, 0.085, 0.088);
+    for (let i = 0; i < 3; i++) {
+      const w = 0.231 - i * 0.034;
+      oval(
+        arm,
+        gilt,
+        0.102 * side,
+        i * 0.065 - 0.05,
+        0.005,
+        w,
+        0.091,
+        w * 1.07,
+      );
+      oval(
+        arm,
+        cloak,
+        0.102 * side,
+        i * 0.065 - 0.026,
+        0.005,
+        w * 0.96,
+        0.092,
+        w * 1.02,
+      );
+    }
+    tube(arm, gilt, [
+      [0.12 * side, 0.078, 0.01, 0.081],
+      [0.24 * side, 0.17, 0.09, 0.053],
+      [0.31 * side, 0.289, 0.177, 0.002],
+    ]);
+    mesh(
+      arm,
+      new T.OctahedronGeometry(0.067),
+      light,
+      0.14 * side,
+      0.051,
+      0.195,
+    ).scale.y = 1.56;
+    // Saddle panniers and double gold clasps.
+    oval(body, leather, side * 0.409, 0.012, 0.53, 0.12, 0.22, 0.225);
+    for (const f of [0.42, 0.64])
+      oval(body, gilt, side * 0.413, 0.003, f, 0.125, 0.202, 0.023);
+    oval(body, cloak, side * 0.403, 0.108, 0.55, 0.14, 0.14, 0.242);
+    oval(body, gilt, side * 0.522, 0.074, 0.55, 0.034, 0.06, 0.045);
     tube(rider, leather, [
       [side * 0.21, 0.26, -0.46, 0.014],
       [side * 0.314, 0.1, -0.78, 0.014],
       [side * 0.156, 0.31, -1.36, 0.014],
     ]);
+    seated.push(rider.children.at(-1));
   }
-  oval(rider, dark, 0, 0.808, -0.075, 0.162, 0.206, 0.162);
+  const hood = group(rider, 0, 0.64, 0),
+    face = group(hood, 0, -0.64, 0);
+  oval(face, dark, 0, 0.808, -0.075, 0.162, 0.206, 0.162);
+  for (const s of [-1, 1])
+    oval(face, light, 0.063 * s, 0.847, -0.224, 0.034, 0.011, 0.018);
   tube(
-    rider,
+    face,
     cloak,
     [
       [0, 0.61, 0, 0.176],
@@ -315,23 +392,148 @@ export function stag(scene) {
   const pos = cape.geometry.attributes.position,
     uv = cape.geometry.attributes.uv;
   cape.frustumCulled = false;
+  let idle = 0,
+    impact = 1;
   return {
     root,
-    update(t, phase, f, turn) {
+    rider,
+    update(t, phase, f, turn, lift, landed, dt, mounted, strafe) {
+      if (mounted !== body.visible) {
+        (mounted ? body : walker).add(rider);
+        for (const part of seated) part.visible = mounted;
+      }
+      body.visible = mounted;
+      walker.visible = !mounted;
+      const air = smooth(0, 0.42, lift),
+        gallop = smooth(0.67, 0.95, f);
+      idle = f > 0.055 || turn || lift ? 0 : idle + dt;
+      impact = landed ? 0 : impact + dt;
+      const compress = 0.145 * Math.sin(Math.min(1, impact / 0.26) * Math.PI);
+      const a = idle % 23;
+      const gesture = (start, duration) =>
+        smooth(start, start + 0.95, a) *
+        smooth(start + duration, start + duration - 0.95, a);
+      const look = gesture(1, 4) - gesture(6, 4.4) + gesture(15, 5.5) * 0.76,
+        pat = gesture(10.5, 4.2);
+      hood.rotation.y = look * 1.04 + 0.093 * Math.sin(t * 1.23);
+      hood.rotation.x = 0.086 * Math.sin(t * 1.37) - pat * 0.43 + 0.19 * f;
+      rider.rotation.y = look * 0.24;
+      arms[0].rotation.x = pat * (0.69 + 0.17 * Math.sin(5.3 * t));
+      arms[0].rotation.y = -0.28 * pat;
+      arms[1].rotation.z = -0.15 * gesture(16, 3);
+      ears.forEach((ear, i) => {
+        ear.rotation.x =
+          0.36 *
+          Math.sin(19 * t) *
+          Math.pow(Math.max(0, Math.sin(1.68 * t + i * 0.71)), 12);
+      });
+      head.rotation.y = 0.16 * Math.sin(t * 0.71) * (1 - f) + look * 0.22;
+      shadow.position.y = 0.065 - lift * METRES;
+      shadow.material.opacity = 0.91 - air * 0.66;
+
       body.position.y =
-        1.32 + 0.013 * Math.sin(t * 2) + 0.091 * f * Math.sin(phase);
-      body.rotation.x = 0.072 * f * Math.cos(phase);
+        1.288 +
+        0.013 * Math.sin(t * 2) +
+        f *
+          (1 - air) *
+          (0.056 * gallop * Math.cos(phase + 0.12) +
+            0.042 * (1 - gallop) * Math.cos(2 * phase)) -
+        compress;
+      body.rotation.x = 0.087 * f * Math.sin(phase) * (1 - air);
       body.rotation.z = turn * f * 0.094;
-      head.rotation.x = 0.045 * Math.sin(t * 1.4) - 0.11 * f * Math.sin(phase);
-      tail.rotation.z = 0.2 * Math.sin(4 * t);
+      head.rotation.x =
+        0.068 * Math.sin(t * 1.4) - 0.14 * f * Math.sin(phase) - 0.38 * pat;
+      tail.rotation.z =
+        0.18 * Math.sin(4 * t) + 0.62 * gesture(3, 2.7) * Math.sin(t * 6);
       tail.rotation.x = -f * 0.58;
-      rider.rotation.x = -0.04 - 0.25 * f - 0.084 * f * Math.cos(phase);
+      rider.rotation.x =
+        -0.04 -
+        0.26 * f -
+        0.072 * f * Math.cos(phase) -
+        pat * 0.49 -
+        air * 0.29 -
+        compress;
+      rider.position.y =
+        0.42 +
+        0.026 * f * Math.sin(phase - 0.6) +
+        0.054 * air +
+        0.014 * Math.sin(2 * t);
       for (const { leg, knee, ankle, hind, side } of legs) {
-        const a = phase + (hind ? Math.PI : 0) + side * 0.64;
-        leg.rotation.x = 0.68 * f * Math.cos(a);
+        // The hoof travels back at ground speed in stance, then swings forward.
+        const offset = (hind ? 0.5 : 0) + (side > 0 ? 0.5 - 0.34 * gallop : 0);
+        const stride = (phase / TAU + offset) % 1,
+          stance = 0.32 - 0.111 * gallop;
+        const swing = clamp((stride - stance) / (1 - stance), 0, 1);
+        const push =
+          stride < stance
+            ? stride / stance
+            : 0.5 + 0.5 * Math.cos(Math.PI * swing);
+        const reach = f * (push - 0.5) * (1.48 - 0.146 * gallop);
+        const fold = f * Math.sin(Math.PI * swing) ** 2 * (hind ? 0.52 : 0.62);
+        const hoofY =
+          body.position.y +
+          0.01 +
+          leg.position.x * body.rotation.z -
+          leg.position.z * body.rotation.x -
+          fold;
+        const hoofZ = reach + (hind ? 0.05 : -0.12);
+        // Solve the two upper links in the sagittal plane with a rolling fetlock.
+        const foot = -0.19 + fold * (hind ? -1.1 : 1.47) - 0.33 * reach;
+        const down = hoofY - 0.385 * Math.cos(foot),
+          back = hoofZ - 0.385 * Math.sin(foot);
+        const l1 = knee.position.length(),
+          l2 = ankle.position.length();
+        const d = clamp(
+          Math.hypot(down, back),
+          Math.abs(l1 - l2) + 0.001,
+          l1 + l2 - 0.001,
+        );
+        const bend = Math.acos(
+          clamp((d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1),
+        );
+        const thigh =
+          Math.atan2(back, down) -
+          Math.atan2(l2 * Math.sin(bend), l1 + l2 * Math.cos(bend));
+        const hip = Math.atan2(knee.position.z, 0.58) - thigh - body.rotation.x;
+        const shin =
+          Math.atan2(ankle.position.z, 0.37) - thigh - bend - body.rotation.x;
+        leg.rotation.x = hip * (1 - air) + air * (hind ? -0.47 : 0.94);
         knee.rotation.x =
-          (hind ? -1 : 1) * f * (0.26 + 0.61 * Math.max(0, Math.sin(a)));
-        ankle.rotation.x = f * (hind ? 0.61 : 0.29) * Math.sin(a + 0.6);
+          (shin - hip) * (1 - air) + air * (hind ? -0.53 : -1.55);
+        ankle.rotation.x =
+          (-0.21 - foot - shin - body.rotation.x) * (1 - air) +
+          air * (hind ? 1.23 : -0.86);
+      }
+      rider.rotation.y -= strafe * 0.55;
+      hood.rotation.y -= strafe * 0.31;
+      if (!mounted) {
+        walker.position.y = 0.926 + f * 0.094 * Math.sin(phase) ** 2 - compress;
+        rider.position.y = 0.01;
+        rider.rotation.x = -0.143 * f - 0.14 * air;
+        rider.rotation.z = 0.039 * f * Math.sin(phase);
+        for (const { hip, knee, side } of boots) {
+          hip.rotation.x =
+            (0.19 + 0.75 * side * Math.cos(phase)) * f * (1 - air) +
+            air * (side > 0 ? 1.03 : 0.21);
+          knee.rotation.x =
+            -0.09 -
+            f *
+              (0.37 + 0.94 * Math.max(0, side * Math.sin(phase))) *
+              (1 - air) -
+            air * 0.62;
+        }
+        arms.forEach((arm, i) => {
+          arm.rotation.x =
+            -0.86 +
+            f * (i ? -0.68 : 0.68) * Math.cos(phase) +
+            0.6 * air +
+            0.22 * pat;
+          arm.rotation.z = (i ? 1 : -1) * (0.18 + air * 0.74);
+        });
+      } else {
+        arms[0].rotation.z = 0;
+        arms[1].rotation.x = 0;
+        rider.rotation.z = 0;
       }
       for (let i = 0; i < pos.count; i++) {
         const u = uv.getX(i) - 0.5,
@@ -340,12 +542,12 @@ export function stag(scene) {
         pos.setXYZ(
           i,
           u * (0.56 + h * 0.35) + 0.04 * h * Math.sin(t * 3),
-          0.663 - h * (0.94 - 0.43 * f) + u * u * h * 0.6 + fold * h,
+          0.663 - h * (1.11 - 0.32 * f) + u * u * h * 0.6 + fold * h,
           0.14 +
-            0.64 * h +
-            0.4 * h * h +
+            (mounted ? 0.64 : 0.21) * h +
+            (mounted ? 0.4 : 0.07) * h * h +
             fold +
-            0.34 * f * h +
+            0.57 * f * h +
             0.049 * h * Math.sin(t * 5 - h * 8),
         );
       }

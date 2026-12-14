@@ -1,3 +1,5 @@
+import { climate as c } from "./climate.js";
+import { horizon } from "./horizon.js";
 import * as T from "three";
 import {
   group,
@@ -12,12 +14,15 @@ import {
   batch,
   texture,
 } from "./art.js";
-import { height, road, radius, random, TAU } from "./world.js";
+import { height, clearing, road, radius, random, TAU } from "./world.js";
 const { sin, cos } = Math;
 export function sky(scene, objects, time) {
   const r = random(451);
   scene.background = new T.Color(0x907dda);
-  scene.fog = new T.FogExp2(0x6860c4, 0.017);
+  scene.fog = new T.Fog(0x938edb, -42, 925);
+  const storm = horizon(scene);
+  const day = { value: 1 },
+    dusk = { value: 0 };
   const hemi = new T.HemisphereLight(0xd5d4ff, 0x8564b9, 1.21);
   const sun = new T.DirectionalLight(0xffefd2, 2.83);
   sun.castShadow = true;
@@ -27,30 +32,35 @@ export function sky(scene, objects, time) {
     bottom: -34,
     top: 34,
     near: 1,
-    far: 146,
+    far: 310,
   });
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.00027;
   sun.shadow.normalBias = 0.044;
-  sun.shadow.radius = 2;
+  sun.shadow.radius = 3.25;
   const rim = new T.DirectionalLight(0x6becff, 1.45);
   rim.position.set(-0.4, 0.28, -0.8);
   scene.add(hemi, sun, sun.target, rim);
   const vault = group(scene);
+  vault.scale.setScalar(8);
   const skyDome = mesh(
     vault,
     new T.SphereGeometry(173, 48, 24),
     new T.ShaderMaterial({
       side: T.BackSide,
+      uniforms: { day, dusk, storm },
       depthWrite: false,
       vertexShader:
         "varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader: `varying vec3 dir;
+ uniform float day,dusk,storm;
  void main(){
  vec3 d=normalize(dir);float h=max(0.,d.y);
- vec3 dusk=mix(vec3(.21,.106,.61),vec3(.026,.018,.24),smoothstep(.01,.49,h));
- dusk+=vec3(.39,.18,.22)*exp(-5.*abs(h-.045));
- gl_FragColor=vec4(dusk,1.);
+ float k=smoothstep(0.,.68,h);
+ vec3 sky=mix(mix(vec3(.062,.043,.19),vec3(.003,.003,.029),k),mix(vec3(.55,.75,1.),vec3(.051,.186,.61),k),day);
+ sky=mix(sky,mix(vec3(1.,.44,.29),vec3(.115,.047,.46),k),dusk*.94);
+ sky=mix(sky,vec3(.33,.42,.67)*(.32+.68*day)*(1.-k*.62),storm*.85);
+ gl_FragColor=vec4(sky,1.);
  #include <colorspace_fragment>
  }`,
     }),
@@ -66,7 +76,7 @@ export function sky(scene, objects, time) {
     -126,
   );
   moon.castShadow = false;
-  glow(vault, 0xffcffa, -47, 21, -125, 106, 0.83);
+  const halo = glow(vault, 0xffcffa, -47, 21, -125, 106, 0.83);
   const stars = [];
   for (let i = 0; i < 2300; i++) {
     const a = r() * TAU,
@@ -79,7 +89,7 @@ export function sky(scene, objects, time) {
     new T.Points(
       pts,
       new T.PointsMaterial({
-        size: 0.31,
+        size: 2.2,
         map: haze,
         transparent: true,
         fog: false,
@@ -87,6 +97,16 @@ export function sky(scene, objects, time) {
       }),
     ),
   );
+  const starlight = vault.children.at(-1).material;
+  const wisps = [];
+  for (let i = 0; i < 2; i++) {
+    const orb = group(scene);
+    const point = new T.PointLight(i ? 0x51ffe5 : 0xffc041, 1.8, 4.9, 1.7);
+    orb.add(point);
+    glow(orb, point.color, 0, 0, 0, 0.93, 0.71);
+    oval(orb, unlit(0xffffdb), 0, 0, 0, 0.023, 0.025, 0.023).castShadow = false;
+    wisps.push({ orb, point });
+  }
   const lights = [],
     lanterns = [],
     iron = paint(0x372041),
@@ -98,6 +118,7 @@ export function sky(scene, objects, time) {
     scene.add(light);
   }
   function lamp(x, z, rot) {
+    if (clearing(x, z)) return;
     const y = height(x, z),
       g = group(scene, x, y, z);
     objects.add(x, z, 0.86);
@@ -161,7 +182,7 @@ export function sky(scene, objects, time) {
       d = radius(a) + side * 4.65;
     lamp(cos(a) * d, sin(a) * d, -a + (side > 0 ? Math.PI : 0));
   }
-  lamp(175.2, -10, 0.1);
+  lamp(174.4, -13, 0.1);
   // Luminous caps grow in colonies along the trails.
   const caps = [],
     stems = [],
@@ -176,7 +197,7 @@ export function sky(scene, objects, time) {
         z = cz + r() * 2,
         y = height(x, z),
         s = 0.064 + r() ** 3 * 0.245;
-      if (y < 0 || road(x, z) < 3.42) continue;
+      if (clearing(x, z) || y < 0 || road(x, z) < 3.42) continue;
       caps.push([
         x,
         y + s * 1.34,
@@ -218,7 +239,7 @@ export function sky(scene, objects, time) {
     new T.Points(
       spores,
       new T.PointsMaterial({
-        size: 1.25,
+        size: 0.81,
         color: 0x66efff,
         map: haze,
         blending: T.AdditiveBlending,
@@ -231,7 +252,7 @@ export function sky(scene, objects, time) {
   const particles = new T.BufferGeometry();
   particles.setAttribute("position", new T.Float32BufferAttribute(motes, 3));
   const specks = new T.PointsMaterial({
-    size: 0.89,
+    size: 0.43,
     map: haze,
     transparent: true,
     blending: T.AdditiveBlending,
@@ -300,11 +321,59 @@ export function sky(scene, objects, time) {
   batch(scene, new T.PlaneGeometry(), shafts, rays, false);
   return (p) => {
     vault.position.copy(p);
-    sun.position.copy(p).add(v(32, 54, -26));
+    const angle = ((c.hour - 6) * TAU) / 24;
+    day.value = c.day;
+    dusk.value = c.dusk;
+    storm.value = c.storm.value;
+    const bright = c.day,
+      cloud = c.storm.value;
+    const mix = (out, night, noon, twilight) =>
+      out
+        .set(night)
+        .lerp(new T.Color(noon), bright)
+        .lerp(new T.Color(twilight), c.dusk);
+    mix(scene.fog.color, 0x364276, 0x92b6ea, 0xbb8ed4).lerp(
+      new T.Color(0x708ab6),
+      cloud * 0.32,
+    );
+    scene.fog.far = 940 - 95 * cloud;
+    mix(hemi.color, 0x9799ff, 0xe2f1ff, 0xffd8ee);
+    hemi.intensity = 0.62 + 0.95 * bright;
+    sun.intensity = (0.52 + 2.38 * bright) * (1 - 0.72 * cloud);
+    rim.intensity = 0.63 + 0.52 * bright;
+    mix(sun.color, 0xa3c4ff, 0xfff3d2, 0xffb177);
+    const dir = v(
+      -0.51 * Math.cos(angle),
+      Math.abs(Math.sin(angle)) + 0.16,
+      -0.74 + 0.4 * Math.abs(Math.sin(angle)),
+    ).normalize();
+    sun.position.copy(p).addScaledVector(dir, 145);
+    moon.position.copy(dir).multiplyScalar(132);
+    halo.position.copy(moon.position);
+    halo.material.opacity = 0.8 * (1 - cloud);
+    moon.visible = cloud < 0.8;
+    starlight.opacity = (1 - bright) * (1 - cloud);
+    shafts.opacity = (0.014 + 0.038 * bright) * (1 - cloud);
+    lights.forEach((l, i) => {
+      l.intensity =
+        (42 - 17 * bright) *
+        (1 +
+          0.065 * sin(time.value * 6.4 + i * 3.5) +
+          0.032 * cos(time.value * 11.8));
+    });
+    wisps.forEach(({ orb, point }, i) => {
+      const t = time.value * 0.8 + i * Math.PI;
+      const a = Math.atan2(p.z, p.x) + 0.033 * sin(t * 0.36);
+      const d = radius(a) + 3.6 * cos(t * 0.41 + i);
+      const x = cos(a) * d,
+        z = sin(a) * d;
+      orb.position.set(x, height(x, z) + 0.76 + 0.52 * sin(t * 1.84), z);
+      point.intensity = (1.34 + 0.62 * sin(t * 3)) * (1.7 - bright);
+    });
     sun.target.position.copy(p);
     for (const item of lanterns) {
       item.d = p.distanceToSquared(item.p);
-      item.g.visible = item.d < 10000;
+      item.g.visible = item.d < 32500;
     }
     lanterns.sort((a, b) => a.d - b.d);
     lights.forEach((l, i) => l.position.copy(lanterns[i].p));

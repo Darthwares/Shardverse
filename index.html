@@ -37,6 +37,13 @@
           Shardverse<small>Shard 01 <b>✦</b> Ashenvale</small>
         </div>
       </header>
+      <button
+        id="climate"
+        title="Seasons, weather and time (T)"
+        aria-label="Seasons, weather and time"
+      >
+        <span id="conditions"></span> <span aria-hidden="true">⌄</span>
+      </button>
       <div id="bearing">
         <canvas id="compass" width="720" height="72"></canvas><span>◆</span>
       </div>
@@ -63,11 +70,18 @@
           <path d="m32 28 7 6-3 16-4 4-4-4-3-16Z M27 40l3 3m7-3-3 3" />
           <path d="m32 14 2 6-2 6-2-6Z" fill="#7cffff" stroke="none" />
         </svg>
-        <div>Moonstag<small id="pace">+100% Mount speed</small></div>
+        <div>
+          <span id="traveler">Moonstag</span
+          ><small id="pace">+100% Mount speed</small>
+        </div>
       </footer>
+      <div id="pov">
+        Click to look around · Esc releases mouse · B third person
+      </div>
       <div id="hints">
         <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Ride</span
-        ><span><kbd>R</kbd> Guided ride</span><span><kbd>M</kbd> Map</span>
+        ><span><kbd>R</kbd> Guided ride</span><span><kbd>Space</kbd> Jump</span
+        ><span><kbd>X</kbd> <span id="toggle">Dismount</span></span>
       </div>
       <nav>
         <button id="mute" title="Sound (V)" aria-label="Sound">
@@ -100,14 +114,53 @@
       <section id="mapview">
         <h1>Ashenvale</h1>
         <canvas id="atlas" width="960" height="960"></canvas>
+        <div id="destinations" aria-label="Travel to a doorway"></div>
+      </section>
+      <section id="almanac" hidden>
+        <h1>Sky & seasons</h1>
+        <fieldset>
+          <legend>Season</legend>
+          <div id="seasons"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Weather</legend>
+          <div id="weather"></div>
+        </fieldset>
+        <label>Time of day <output id="clock"></output></label>
+        <input
+          id="hour"
+          aria-label="Hour"
+          type="range"
+          min="0"
+          max="23.99"
+          step=".01"
+        />
+        <div id="hours"></div>
+        <label
+          >Cycle time and seasons <input type="checkbox" id="cycle" checked
+        /></label>
+        <p class="note">
+          A day lasts 12 minutes. Each sunrise follows a new season. Auto
+          weather brings rain or winter snow.
+        </p>
+        <button id="resume">Return to the trail</button>
       </section>
       <section id="options">
         <h1>Controls & sound</h1>
-        <p>Ride / turn <kbd>W A S D</kbd></p>
+        <p>Forward / back <kbd>W S</kbd></p>
+        <p>Strafe <kbd>A D</kbd></p>
+        <p>Turn <kbd>← →</kbd></p>
+        <p>Mount / dismount <kbd>X</kbd></p>
+        <p>Auto ride / run <kbd>Q</kbd></p>
+        <p>Jump <kbd>Space</kbd></p>
+        <p>Sky & seasons <kbd>T</kbd></p>
         <p>Half speed <kbd>Hold Shift</kbd></p>
         <p>Follow the main loop <kbd>R</kbd></p>
+        <p>First / third person <kbd>B</kbd></p>
+        <p>Recenter camera <kbd>C</kbd></p>
         <p>Look around <kbd>Drag</kbd></p>
         <p>Steer <kbd>Right drag</kbd></p>
+        <p>Forward <kbd>Both mouse buttons</kbd></p>
         <p>Zoom <kbd>Scroll</kbd></p>
         <p>Map / hide interface <kbd>M / H</kbd></p>
         <p>Return to the grove <kbd>Home</kbd></p>

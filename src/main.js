@@ -1,9 +1,14 @@
+import { climate, advance, precipitation } from "./climate.js";
+import { lodges } from "./halls.js";
 import * as T from "three";
 import { landmarks } from "./ruins.js";
 import { hud } from "./hud.js";
 import { sound } from "./sound.js";
 import {
   METRES,
+  leap,
+  gravity,
+  interior,
   location,
   follow,
   radius,
@@ -28,9 +33,9 @@ const gl = new T.WebGLRenderer({
   powerPreference: "high-performance",
 });
 gl.shadowMap.enabled = true;
-gl.shadowMap.type = T.PCFSoftShadowMap;
+gl.shadowMap.type = T.PCFShadowMap;
 const scene = new T.Scene(),
-  camera = new T.PerspectiveCamera(57, 1, 0.07, 200);
+  camera = new T.PerspectiveCamera(64, 1, 0.05, 1650);
 function resize() {
   gl.setPixelRatio(Math.min(1.6, devicePixelRatio, 2160 / innerWidth));
   gl.setSize(innerWidth, innerHeight);
@@ -43,35 +48,98 @@ const objects = new Obstacles(),
   time = ground(scene),
   lighting = sky(scene, objects, time),
   trees = forest(scene, objects, time),
+  buildings = lodges(scene, objects),
+  weather = precipitation(scene),
   mount = stag(scene),
   ruins = landmarks(scene, objects);
 mount.root.scale.setScalar(1 / METRES);
-const p = { x: START, z: 0, angle: 0, speed: 0 };
+const p = {
+  mounted: true,
+  side: 0,
+  lift: 0,
+  vy: 0,
+  x: START,
+  z: 0,
+  angle: 0,
+  speed: 0,
+};
 const keys = new Set();
-let yaw = 0.158,
-  pitch = 0.213,
-  zoom = 7.6,
+let first = false,
+  orbit = false,
+  camYaw = 0.347,
+  camPitch = 0.407,
+  boom = 6.9;
+let facing = 0,
+  both = false,
+  eye = 0.89;
+let yaw = 0.347,
+  pitch = 0.407,
+  zoom = 6.9,
   drag = false,
+  cruise = false,
   auto = false,
   phase = 0,
   gait = 0,
   camHeight = height(p.x, p.z),
   last = 0;
+function perspective(enabled) {
+  if (first === enabled) return;
+  first = enabled;
+  pitch = first ? 0.08 : 0.32;
+  orbit = false;
+  yaw = p.angle;
+  if (!first && document.pointerLockElement === canvas)
+    document.exitPointerLock();
+  camera.fov = first ? 77 : 64;
+  camera.updateProjectionMatrix();
+}
 function reset() {
+  perspective(false);
   Object.assign(p, { x: START, z: 0, angle: 0, speed: 0 });
-  yaw = 0.158;
-  pitch = 0.213;
-  zoom = 7.6;
-  auto = false;
+  orbit = false;
+  facing = 0;
+  p.side = 0;
+  yaw = 0.347;
+  pitch = 0.407;
+  zoom = 6.9;
+  p.lift = p.vy = 0;
+  auto = cruise = false;
+  camHeight = height(p.x, p.z);
+}
+function travel(h) {
+  reset();
+  p.x = h.x + Math.sin(h.angle) * 14;
+  p.z = h.z + Math.cos(h.angle) * 14;
+  p.angle = yaw = h.angle;
+  pitch = 0.215;
   camHeight = height(p.x, p.z);
 }
 const audio = sound(),
-  ui = hud(audio, reset);
+  ui = hud(audio, reset, travel);
+ui.panel.addEventListener("beforetoggle", () => {
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+});
 ui.panel.addEventListener("close", () => keys.clear());
 addEventListener("keydown", (e) => {
   if (e.repeat || ui.panel.open) return;
   keys.add(e.code);
+  if (e.code === "KeyB") perspective(!first);
+  if (e.code === "KeyC") {
+    orbit = false;
+    yaw = p.angle;
+    pitch = 0.325;
+  }
+  if (e.code === "KeyX" && !p.lift) p.mounted = !p.mounted;
+  if (e.code === "Space") {
+    e.preventDefault();
+    leap(p);
+  }
+  if (e.code === "KeyQ") {
+    cruise = !cruise;
+    auto = false;
+  }
   if (e.code === "KeyR") {
+    orbit = cruise = false;
     if (
       !auto &&
       Math.abs(Math.hypot(p.x, p.z) - radius(Math.atan2(p.z, p.x))) > 3
@@ -80,40 +148,89 @@ addEventListener("keydown", (e) => {
       p.x = radius(a) * Math.cos(a);
       p.z = radius(a) * Math.sin(a);
       camHeight = height(p.x, p.z);
+      p.lift = p.vy = 0;
     }
     auto = !auto;
   }
-  if (["KeyS", "KeyW", "ArrowUp", "ArrowDown"].includes(e.code)) auto = false;
+  if (["KeyS", "KeyW", "ArrowUp", "ArrowDown"].includes(e.code))
+    auto = cruise = false;
   if (e.code === "Home") reset();
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => {
   keys.clear();
+  both = false;
   drag = false;
-  auto = false;
+  auto = cruise = false;
 });
 canvas.onpointerdown = (e) => {
+  // Pointer lock prevents turns from stopping at a screen edge. Capture is the fallback.
   canvas.setPointerCapture(e.pointerId);
+  if (e.pointerType === "mouse" && canvas.requestPointerLock) {
+    try {
+      canvas.requestPointerLock()?.catch(() => {});
+    } catch {}
+  }
   drag = e.button === 2 ? 2 : 1;
-};
-canvas.onlostpointercapture = () => (drag = false);
-canvas.oncontextmenu = (e) => e.preventDefault();
-canvas.onpointermove = (e) => {
-  if (!drag) return;
-  yaw -= e.movementX * 0.005;
   if (drag === 2) {
+    orbit = false;
+    p.angle = yaw;
+    auto = false;
+  }
+};
+canvas.onlostpointercapture = () => {
+  if (!document.pointerLockElement) {
+    drag = false;
+    both = false;
+  }
+};
+document.addEventListener("pointerlockchange", () => {
+  document.body.classList.toggle("locked", !!document.pointerLockElement);
+  if (!document.pointerLockElement) both = drag = false;
+});
+addEventListener("mouseup", (e) => {
+  if (!first && !e.buttons && document.pointerLockElement === canvas)
+    document.exitPointerLock();
+});
+canvas.onmousedown = canvas.onmouseup = (e) => {
+  both = (e.buttons & 3) === 3;
+  drag = e.buttons & 2 ? 2 : e.buttons & 1 ? 1 : false;
+  if (both) {
     auto = false;
     p.angle = yaw;
   }
-  pitch = clamp(pitch + e.movementY * 0.004, -0.1, 1.13);
 };
-canvas.onwheel = (e) => (zoom = clamp(zoom + e.deltaY * 0.006, 2.4, 20));
+canvas.oncontextmenu = (e) => e.preventDefault();
+canvas.onmousemove = (e) => {
+  const aiming = first && document.pointerLockElement === canvas;
+  if (!drag && !aiming) return;
+  yaw -= e.movementX * 0.00355;
+  orbit = drag === 1 && !aiming;
+  if (drag === 2 || aiming) {
+    auto = false;
+    p.angle = yaw;
+  }
+  pitch = clamp(pitch + e.movementY * 0.0034, -1.49, 1.49);
+};
+canvas.onwheel = (e) => {
+  e.preventDefault();
+  if (first) {
+    if (e.deltaY > 0) {
+      perspective(false);
+      zoom = 2.7;
+    }
+    return;
+  }
+  zoom = clamp(zoom + e.deltaY * 0.006, 1.24, 26);
+  if (zoom <= 1.24 && e.deltaY < 0) perspective(true);
+};
 const held = (...codes) => Number(codes.some((k) => keys.has(k)));
 const stats = document.createElement("output");
 stats.style =
-  "position:fixed;left:14px;top:110px;background:#0b1124c0;padding:6px 10px;font:13px monospace";
+  "position:fixed;left:14px;top:144px;background:#0b1124c0;padding:6px 10px;font:13px monospace";
 stats.hidden = true;
 document.body.append(stats);
+let cameraRange = zoom;
 let samples = 0,
   stamp = 0,
   distance = 0;
@@ -130,62 +247,130 @@ function frame(ms) {
     return;
   }
   time.value += dt;
-  const turn = held("KeyA", "ArrowLeft") - held("KeyD", "ArrowRight");
-  if (turn) auto = false;
+  advance(climate, dt, time.value);
+  const landed = gravity(p, dt);
+  const turn = held("ArrowLeft") - held("ArrowRight"),
+    side = held("KeyD") - held("KeyA");
+  if (turn || side) auto = false;
   const forward = auto
     ? follow(p, dt)
-    : held("KeyW", "ArrowUp") - 0.54 * held("KeyS", "ArrowDown");
-  const pace = held("ShiftLeft", "ShiftRight") ? RUN : MOUNT;
+    : cruise || both
+      ? 1
+      : held("KeyW", "ArrowUp") - 0.54 * held("KeyS", "ArrowDown");
+  const pace =
+    (p.mounted ? MOUNT : RUN) * (held("ShiftLeft", "ShiftRight") ? 0.5 : 1);
   let moved = 0;
   for (let i = 0; i < 4; i++)
-    moved += ride(p, dt / 4, forward, turn, pace, objects);
-  const y = height(p.x, p.z),
-    sin = Math.sin(p.angle),
-    cos = Math.cos(p.angle);
+    moved += ride(p, dt / 4, forward, turn, pace, objects, side);
+  const lift = (p.lift || 0) / METRES,
+    y = height(p.x, p.z),
+    aim = Math.abs(p.side) > 0.05 ? -Math.atan2(p.side, Math.abs(p.speed)) : 0;
+  facing += (aim - facing) * (1 - Math.exp(-dt * 17));
+  const sin = Math.sin(p.angle + facing),
+    cos = Math.cos(p.angle + facing);
   const slope = Math.atan2(
     height(p.x - 0.48 * sin, p.z - 0.48 * cos) -
       height(p.x + 0.48 * sin, p.z + 0.48 * cos),
     0.96,
   );
-  phase += (moved * TAU) / 6.45;
-  gait += (Math.min(1, moved / (dt * 11)) - gait) * (1 - Math.exp(-dt * 12));
-  mount.root.position.set(p.x, y, p.z);
-  mount.root.rotation.set(slope, p.angle, 0, "YXZ");
-  mount.update(time.value, phase, gait, turn);
+  phase += (moved * TAU) / (p.mounted ? 6.45 : 3.48);
+  gait +=
+    (Math.min(1, moved / (dt * (p.mounted ? 11 : 6.9))) - gait) *
+    (1 - Math.exp(-dt * 12));
+  const room = interior(p.x, p.z);
+  mount.root.position.set(p.x, y + lift + (room ? 0.11 : 0), p.z);
+  mount.root.rotation.set(
+    p.mounted ? slope * (1 - lift) + lift * p.vy * 0.064 : 0,
+    p.angle + facing,
+    0,
+    "YXZ",
+  );
+  mount.update(
+    time.value,
+    phase,
+    gait,
+    turn,
+    lift,
+    landed,
+    dt,
+    p.mounted,
+    facing,
+  );
+  buildings(mount.root.position, time.value);
   ruins(mount.root.position, time.value);
   trees(p.x, p.z);
   lighting(mount.root.position);
-  if (!drag && (turn || forward))
+  if (!drag && !orbit && (turn || forward || side))
     yaw +=
       Math.atan2(Math.sin(p.angle - yaw), Math.cos(p.angle - yaw)) *
-      (1 - Math.exp(-7 * dt));
-  camHeight += (y - camHeight) * (1 - Math.exp(-dt * 13));
-  const target = v(p.x, camHeight + 1.32, p.z),
+      (1 - Math.exp(-11 * dt));
+  camYaw +=
+    Math.atan2(Math.sin(yaw - camYaw), Math.cos(yaw - camYaw)) *
+    (1 - Math.exp(-dt * 36));
+  camPitch += (pitch - camPitch) * (1 - Math.exp(-dt * 32));
+  camHeight += (y + lift * 0.4 - camHeight) * (1 - Math.exp(-dt * 13));
+  eye += ((p.mounted ? 0.89 : 0.54) - eye) * (1 - Math.exp(-dt * 10));
+  const target = v(p.x, camHeight + eye, p.z),
     direction = v(
-      Math.sin(yaw) * Math.cos(pitch),
-      Math.sin(pitch),
-      Math.cos(yaw) * Math.cos(pitch),
+      Math.sin(camYaw) * Math.cos(camPitch),
+      Math.sin(camPitch),
+      Math.cos(camYaw) * Math.cos(camPitch),
     );
-  let dist = zoom;
-  for (let s = 1.5; s < zoom; s += 0.33) {
+  cameraRange +=
+    ((room
+      ? Math.min(zoom, p.mounted ? 3.1 : 2.35)
+      : p.mounted
+        ? zoom
+        : zoom * 0.71) -
+      cameraRange) *
+    (1 - Math.exp(-dt * 7));
+  // Compress the boom below eye level while preserving the requested view angle.
+  let dist =
+    camPitch < 0
+      ? Math.min(cameraRange, (eye - 0.18) / -direction.y)
+      : cameraRange;
+  for (let s = 0.68; s < dist; s += 0.14) {
     const x = p.x + direction.x * s,
       z = p.z + direction.z * s;
     if (
-      objects.near(x, z).some((o) => Math.hypot(o.x - x, o.z - z) < o.r - 0.22)
+      height(x, z) + 0.165 > target.y + direction.y * s ||
+      objects
+        .near(x, z)
+        .some(
+          (o) =>
+            Math.hypot(o.x - x, o.z - z) < o.r - 0.21 &&
+            o.top / METRES + height(x, z) > target.y + direction.y * s,
+        )
     ) {
-      dist = Math.max(3.6, s);
+      dist = Math.max(0.79, s - 0.08);
       break;
     }
   }
-  camera.position.copy(target).addScaledVector(direction, dist);
+  boom = Math.min(dist, boom + (dist - boom) * (1 - Math.exp(-dt * 6)));
+  camera.position.copy(target).addScaledVector(direction, boom);
   camera.position.y = Math.max(
-    height(camera.position.x, camera.position.z) + 0.6,
+    height(camera.position.x, camera.position.z) + 0.16,
     camera.position.y,
   );
-  const offset = dist * 0.16 - 0.3;
-  camera.lookAt(
-    target.clone().add(v(-Math.sin(yaw) * 2.5, offset, -Math.cos(yaw) * 2.5)),
+  const angle = clamp(
+    camPitch - 0.165 * Math.min(1, boom / 4) * Math.cos(camPitch),
+    -1.52,
+    1.52,
   );
+  camera.rotation.set(-angle, camYaw, 0, "YXZ");
+  mount.root.visible = first ? p.mounted : boom > (p.mounted ? 0.95 : 0.57);
+  mount.rider.visible = !first;
+  if (first) {
+    const bob = Math.sin(phase * (p.mounted ? 1 : 2)) * gait * 0.014;
+    camera.position.set(
+      p.x,
+      y + eye + (p.mounted ? 0.139 : 0.113) + lift + bob + (room ? 0.11 : 0),
+      p.z,
+    );
+    camera.rotation.set(-camPitch, camYaw, 0, "YXZ");
+  }
+  document.body.classList.toggle("first", first);
+
   distance += moved;
   samples++;
   if (ms - stamp >= 1000) {
@@ -198,8 +383,16 @@ function frame(ms) {
     distance = 0;
     stamp = ms;
   }
-  audio.update(p, phase, gait);
-  ui.draw(p, yaw, location(p.x, p.z), auto, pace === RUN);
+  audio.update(p, phase, lift ? 0 : gait, climate, room, landed);
+  weather(camera.position, time.value);
+  ui.draw(
+    p,
+    camYaw,
+    location(p.x, p.z),
+    auto,
+    pace < (p.mounted ? MOUNT : RUN),
+    cruise,
+  );
   gl.render(scene, camera);
   document.getElementById("loading")?.remove();
   requestAnimationFrame(frame);

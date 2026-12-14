@@ -1,5 +1,5 @@
 // World coordinates are map units. Speeds and distances are in metres.
-export const METRES = 1.75;
+export const METRES = 2.65;
 export const TAU = Math.PI * 2,
   START = 180,
   RUN = 7,
@@ -20,11 +20,38 @@ export function radius(a) {
     START + 14 * sin(5 * a) ** 3 + 6 * (cos(12 * a) - 1) + 3 * (1 - cos(21 * a))
   );
 }
+// Each hall faces along its local positive Z axis.
+export const halls = [
+  { name: "Starlight Inn", x: 180, z: -52, y: 9.6, angle: 0 },
+  { name: "Northwind Lodge", x: 0, z: -211, y: 5.2, angle: 0 },
+  { name: "Amber Hall", x: -206, z: 0, y: 5.8, angle: Math.PI / 2 },
+];
+export function local(h, x, z) {
+  const dx = x - h.x,
+    dz = z - h.z;
+  return [
+    dx * cos(h.angle) - dz * sin(h.angle),
+    dx * sin(h.angle) + dz * cos(h.angle),
+  ];
+}
+export function interior(x, z) {
+  return halls.find((h) => {
+    if (abs(x - h.x) > 9 || abs(z - h.z) > 9) return false;
+    const [u, w] = local(h, x, z);
+    return abs(u) < 7 && abs(w) < 8;
+  });
+}
+export function clearing(x, z, pad = 0) {
+  return halls.some((h) => abs(x - h.x) < 10 + pad && abs(z - h.z) < 10 + pad);
+}
 export function road(x, z) {
   const a = atan2(z, x),
     d = hypot(x, z) - radius(a);
   return Math.min(
     abs(d),
+    abs(x - 180) + Math.max(0, z + 11, -52 - z),
+    abs(x) + Math.max(0, z + 145, -211 - z),
+    abs(z) + Math.max(0, -206 - x, x + 165),
     abs(x + 35 * sin(z / 50)) + Math.max(0, d),
     abs(z - 16 * sin(x / 35)) + Math.max(0, d),
   );
@@ -32,7 +59,7 @@ export function road(x, z) {
 export function shore(x, z) {
   return (
     Math.min(
-      hypot((x - 119) * 1.14, z + 22) - 52,
+      hypot((x - 102) * 1.11, z + 50) - 72,
       Math.max(hypot(x + 100, (z - 21) * 0.8) - 48, 19 - hypot(x + 96, z - 12)),
       x + 240 + 14 * sin(z * 0.04),
       abs(x - 83 - 15 * sin(z / 23)) - 8 + Math.max(0, -z - 110),
@@ -54,14 +81,30 @@ export function height(x, z) {
     3.48 + 1.6 * sin(z * 0.052 + x * 0.023) + 1.4 * cos(x * 0.076 + z * 0.035);
   const h =
     base +
+    35 * smooth(109, 173, x) * smooth(-100, 51, z) * smooth(119, 33, z) +
+    14 * smooth(65, 170, z) * smooth(-60, 40, x) +
+    16 * smooth(-80, -168, x) * smooth(-12, 90, z) +
     smooth(2, 32, d) * (5 + 4 * hills + 2 * sin(0.12 * z)) +
     smooth(207, 307, r) * (22 + 14 * hills) +
     0.11 * sin(0.51 * x + 0.31 * z);
-  return (
-    h + (Math.min(h, 0.18 + l * 0.27) - h) * smooth(25, 0, l) * smooth(4, 10, d)
-  );
+  let terrain =
+    h +
+    (Math.min(h, 0.18 + l * 0.27) - h) * smooth(25, 0, l) * smooth(4, 10, d);
+  if (x > 115 && z < 25 && z > -100)
+    terrain +=
+      (3.3 + Math.max(0, 25 + z * 0.38) - terrain) *
+      smooth(115, 173, x) *
+      smooth(-100, -52, z) *
+      smooth(25, 6, z);
+  for (const hall of halls) {
+    const q = Math.max(abs(x - hall.x), abs(z - hall.z));
+    if (q < 23) terrain += (hall.y - terrain) * smooth(23, 10, q);
+  }
+  return terrain;
 }
 export function location(x, z) {
+  const room = interior(x, z);
+  if (room) return room.name;
   if (x < -208) return "Sapphire Strand";
   if (shore(x, z) < 14) return "Mirrorwater";
   if (hypot(x, z) < 92) return "The Wildheart";
@@ -82,7 +125,7 @@ export function follow(p, dt) {
 }
 export class Obstacles {
   cells = new Map();
-  add(x, z, r) {
+  add(x, z, r, top = Infinity) {
     for (let i = Math.floor((x - r) / 10); i <= Math.floor((x + r) / 10); i++)
       for (
         let j = Math.floor((z - r) / 10);
@@ -91,24 +134,42 @@ export class Obstacles {
       ) {
         const key = i * 1000 + j;
         if (!this.cells.has(key)) this.cells.set(key, []);
-        this.cells.get(key).push({ x, z, r });
+        this.cells.get(key).push({ x, z, r, top });
       }
   }
   near(x, z) {
     return this.cells.get(Math.floor(x / 10) * 1000 + Math.floor(z / 10)) || [];
   }
 }
-export function ride(p, dt, forward, turn, pace, objects) {
+export function leap(p) {
+  if (p.lift > 0 || p.vy > 0) return false;
+  p.vy = 7.25;
+  return true;
+}
+export function gravity(p, dt) {
+  if (!p.vy && !p.lift) return false;
+  p.lift = Math.max(0, (p.lift || 0) + dt * (p.vy - 7.75 * dt));
+  p.vy = p.lift ? p.vy - 15.5 * dt : 0;
+  return !p.lift;
+}
+export function ride(p, dt, forward, turn, pace, objects, strafe = 0) {
   p.angle += turn * dt * 1.65;
-  const target = pace * forward,
-    delta = target - p.speed;
-  p.speed += clamp(delta, -dt * 40, dt * 40);
-  const dist = (p.speed * dt) / METRES;
-  let x = p.x - Math.sin(p.angle) * dist,
-    z = p.z - Math.cos(p.angle) * dist;
+  const rate = pace / Math.max(1, hypot(forward, strafe));
+  const step = dt * (p.lift ? 24 : 112);
+  p.speed += clamp(rate * forward - p.speed, -step, step);
+  p.side ??= 0;
+  p.side += clamp(rate * strafe - p.side, -step, step);
+  const magnitude = hypot(p.speed, p.side);
+  if (magnitude > pace) {
+    p.speed *= pace / magnitude;
+    p.side *= pace / magnitude;
+  }
+  const distance = dt / METRES;
+  let x = p.x + (-sin(p.angle) * p.speed + cos(p.angle) * p.side) * distance;
+  let z = p.z + (-cos(p.angle) * p.speed - sin(p.angle) * p.side) * distance;
   for (const o of objects.near(x, z)) {
     const l = hypot(o.x - x, o.z - z);
-    if (l < o.r && l > 0) {
+    if (l < o.r && l > 0 && !(p.lift > o.top)) {
       x = o.x + ((x - o.x) * o.r) / l;
       z = o.z + ((z - o.z) * o.r) / l;
     }

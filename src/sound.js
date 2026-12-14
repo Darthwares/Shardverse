@@ -27,6 +27,8 @@ export function sound() {
     echo,
     noise,
     water,
+    rain,
+    fire,
     music,
     forest,
     next,
@@ -98,6 +100,8 @@ export function sound() {
     music.connect(echo);
     rustle(forest, "lowpass", 340, 0.38);
     rustle(forest, "bandpass", 1200, 0.046);
+    rain = rustle(forest, "bandpass", 4700, 0);
+    fire = rustle(forest, "lowpass", 590, 0);
     water = rustle(forest, "bandpass", 3200, 0);
     next = ctx.currentTime + 0.07;
     call = next + 1;
@@ -150,7 +154,7 @@ export function sound() {
       });
     bar++;
   }
-  function update(p, phase, gait) {
+  function update(p, phase, gait, climate, room, landed) {
     if (!ctx) return;
     const t = ctx.currentTime;
     if (t > next - 0.24) {
@@ -158,9 +162,21 @@ export function sound() {
       score(next);
       next += 5;
     }
-    if (t > call) {
+    rain.gain.setTargetAtTime(
+      climate.condition === "Rain" ? (room ? 0.063 : 0.26) : 0,
+      t,
+      0.4,
+    );
+    fire.gain.setTargetAtTime(room ? 0.22 : 0, t, 0.25);
+    if (landed) {
+      tone(forest, t, 134, 0.45, 0.005, 0.35, "sine", 0, 39);
+      rustle(envelope(forest, t, 0.23, 0.009, 0.19), "bandpass", 945, 1, 0.2);
+    }
+    if (t > call && !room) {
       const pan = Math.random() * 1.7 - 0.85,
-        f = 1350 + Math.random() * 1450;
+        f =
+          (climate.day < 0.3 ? 380 : 1350) +
+          Math.random() * (climate.day < 0.3 ? 70 : 1450);
       for (let i = 0; i < 4; i++)
         tone(
           forest,
@@ -192,11 +208,17 @@ export function sound() {
       t,
       0.38,
     );
-    const beat = Math.floor((phase * 2) / Math.PI);
+    const cycle = phase / Math.PI;
+    const beat =
+      Math.floor(cycle) * 2 + (gait > 0.76 && cycle % 1 > 0.675 ? 1 : 0);
     if (beat !== lastBeat && gait > 0.14) {
       const onRoad = road(p.x, p.z) < 3.45,
         accent = [1, 0.54, 0.8, 0.48][beat % 4];
-      const peak = gait * accent,
+      const peak =
+          (p.mounted ? 1 : 0.54) *
+          gait *
+          accent *
+          (climate.snow.value > 0.6 ? 0.62 : 1),
         pan = beat % 2 ? 0.24 : -0.24;
       tone(
         forest,
@@ -213,7 +235,7 @@ export function sound() {
         forest,
         t,
         390 + Math.random() * 34,
-        peak * (onRoad ? 0.088 : 0.034),
+        peak * (p.mounted ? (onRoad ? 0.088 : 0.034) : 0.004),
         0.001,
         0.078,
         "triangle",
@@ -221,7 +243,7 @@ export function sound() {
         143,
       );
       rustle(
-        envelope(forest, t, 0.17 * peak, 0.005, 0.14, pan),
+        envelope(forest, t, (p.mounted ? 0.17 : 0.29) * peak, 0.005, 0.14, pan),
         "bandpass",
         onRoad ? 1300 : 2450,
         1,

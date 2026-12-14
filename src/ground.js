@@ -1,11 +1,23 @@
+import { climate } from "./climate.js";
+import { swatches, strokes } from "./painted.js";
 import * as T from "three";
 import { noise, paint, mesh } from "./art.js";
 import { height, road, shore } from "./world.js";
 export function ground(scene) {
-  const tex = noise();
+  const tex = noise(),
+    palette = swatches();
   const mat = paint(0xffffff, { roughness: 1 });
   mat.onBeforeCompile = (s) => {
-    s.uniforms.grain = { value: tex };
+    s.uniforms.tick = time;
+    s.uniforms.sunlit = {
+      get value() {
+        return climate.day * (1 - climate.storm.value);
+      },
+    };
+    s.uniforms.palette = { value: palette };
+    s.uniforms.frost = climate.snow;
+    s.uniforms.autumn = climate.autumn;
+    s.uniforms.wet = climate.storm;
     s.vertexShader =
       "attribute vec2 paths; varying vec2 route; varying vec3 land;\n" +
       s.vertexShader.replace(
@@ -13,20 +25,37 @@ export function ground(scene) {
         "#include <begin_vertex>\n route=paths;land=position;",
       );
     s.fragmentShader =
-      "uniform sampler2D grain; varying vec2 route; varying vec3 land;\n" +
+      strokes +
+      "uniform float tick,sunlit,frost,autumn,wet; varying vec2 route; varying vec3 land;\n" +
       s.fragmentShader.replace(
         "#include <color_fragment>",
         `
- vec3 n=texture2D(grain,land.xz*.075).rgb;
- vec3 f=texture2D(grain,land.xz*.38).rgb;
- float grainy=(n.g-.5)*1.6+(f.g-.5)*.85+(n.r-.47)*1.25;
- float edge=route.x+(n.b-.5)*1.7+grainy*.38;
- vec3 moss=mix(vec3(.012,.042,.082),vec3(.055,.34,.225),smoothstep(.19,.78,n.b));
- vec3 dirt=mix(vec3(.18,.082,.10),vec3(.56,.35,.21),smoothstep(.15,.84,n.r+f.g*.26));
- dirt*=1.-.24*smoothstep(.7,1.5,abs(edge-1.35));
+ vec2 p=land.xz;
+ float basin=wash(p*.037);
+ vec3 strokesA=paintAt(p*.104+basin*.7);
+ vec3 detail=paintAt(p*.38+vec2(wash(p*.27),wash(p*.21+43.))*.16);
+ float broad=wash(p*.38+strokesA.r*.5);
+ float grainy=(detail.g-.5)*1.5+(strokesA.g-.5)*1.34+(detail.r-.51)*.46;
+ float edge=route.x+(broad-.5)*1.1+grainy*.45+strokesA.r*.45;
+ vec3 moss=mix(vec3(.012,.054,.108),vec3(.075,.355,.224),smoothstep(.25,.77,strokesA.r*.46+broad*.28+basin*.26));
+ moss=mix(moss,vec3(.18,.13,.27),.56*smoothstep(.56,.81,basin));
+ vec3 dirt=mix(vec3(.145,.066,.088),vec3(.64,.361,.174),smoothstep(.20,.81,broad*.34+strokesA.r*.42+detail.r*.24));
+ dirt*=1.-.17*smoothstep(.5,1.5,abs(edge-1.35));
+ dirt+=vec3(.071,.052,.054)*smoothstep(.51,.79,detail.g);
+ dirt=mix(dirt,vec3(.251,.201,.226),smoothstep(.68,.82,strokesA.r)*.8);
+ vec3 n=vec3(0.,0.,broad);
+ moss=mix(moss,vec3(.316,.141,.041)*(.42+n.b),autumn*.77);
  diffuseColor.rgb=mix(moss,dirt,1.-smoothstep(2.65,3.95,edge));
- diffuseColor.rgb*=max(.28,1.+grainy);
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.91,.318,.57),vec3(.99,.625,.077),autumn),smoothstep(.19,.8,detail.b)*smoothstep(.61,2.79,edge));
+ diffuseColor.rgb*=1.-.32*wet;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.74,.83,.95),frost*clamp(.45+smoothstep(1.6,4.2,edge)*.65+grainy*.2,0.,1.));
+ diffuseColor.rgb*=max(.28,1.+grainy*(1.-.55*frost));
  diffuseColor.rgb*=mix(.51,1.,smoothstep(0.,2.,land.y));
+ vec2 canopy=p+vec2(sin(tick*.86+p.x*.19),cos(tick*.54+p.y*.29))*.24;
+ float leaves=wash(canopy*.31)*.49+wash(canopy*.89)*.34+wash(canopy*2.4)*.17;
+ float dapple=smoothstep(.42,.67,leaves);
+ diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.57,.66,.81),vec3(1.36,1.19,1.),dapple),sunlit);
+ diffuseColor.rgb+=vec3(.066,.048,.017)*pow(dapple,5.)*sunlit;
  `,
       );
   };
@@ -49,7 +78,7 @@ export function ground(scene) {
     }
   const time = { value: 0 };
   const water = paint(0x32ebea, {
-    roughness: 0.27,
+    roughness: 0.43,
     transparent: true,
     opacity: 0.88,
   });
@@ -71,7 +100,7 @@ export function ground(scene) {
   };
   mesh(
     scene,
-    new T.PlaneGeometry(600, 600).rotateX(-Math.PI / 2),
+    new T.PlaneGeometry(1560, 1560).rotateX(-Math.PI / 2),
     water,
   ).castShadow = false;
   return time;

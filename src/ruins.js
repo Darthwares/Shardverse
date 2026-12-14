@@ -15,8 +15,7 @@ export function landmarks(scene, objects) {
     gold = paint(0xba8757, { metalness: 0.24 }),
     rune = unlit(0x78ffff);
   const crystal = paint(0x5ffaff, { emissive: 0x22bfc9, flatShading: true });
-  const gems = [],
-    sites = [];
+  const gems = [];
   const r = random(663);
   function pillar(root, x, z, h) {
     const g = group(root, x, 0, z);
@@ -48,10 +47,10 @@ export function landmarks(scene, objects) {
     objects.add(p.x, p.z, 1.85);
   }
   // Two spires curl around the suspended moon at the eastern pass.
-  const gate = group(scene, 172.25, height(172.25, -26) - 2.15, -26);
-  gate.rotation.y = 0.61;
-  gate.scale.setScalar(0.94);
-  sites.push(gate);
+  const gate = group(scene, 159, height(159, -75) - 1.45, -75);
+  gate.rotation.y = -0.13;
+  gate.scale.setScalar(1.13);
+
   for (const side of [-1, 1]) {
     pillar(gate, 7.65 * side, 0, 12.3);
     const arc = (mat, nodes) =>
@@ -143,9 +142,10 @@ export function landmarks(scene, objects) {
     drop.scale.y = 2;
   }
   // The lake shrine and its reflection of light on the surface.
-  const site = group(scene, 146, 0, -32);
-  site.rotation.y = 0.91;
-  sites.push(site);
+  const site = group(scene, 115, 0, -58);
+  site.rotation.y = 0.8;
+  site.scale.setScalar(1.45);
+
   for (const side of [-1, 1]) {
     pillar(site, side * 6.4, 0, 8);
     pillar(site, side * 10, 2, 4.3);
@@ -211,7 +211,7 @@ export function landmarks(scene, objects) {
       z = d * Math.sin(a);
     const g = group(scene, x, height(x, z) - 0.7, z);
     g.rotation.y = -a;
-    sites.push(g);
+
     for (const side of [-1, 1]) pillar(g, 6.5 * side, 0, 4.9 + 2.5 * r());
   }
   const pebbles = [];
@@ -234,8 +234,6 @@ export function landmarks(scene, objects) {
   }
   batch(scene, new T.DodecahedronGeometry(1), paint(0xffffff), pebbles, false);
   return (p, t) => {
-    for (const g of sites)
-      g.visible = p.distanceToSquared(g.position) < 115 ** 2;
     for (const gem of gems) {
       gem.rotation.y = 0.65 * t;
       gem.position.y = 6 + Math.sin(2 * t) * 0.31;
