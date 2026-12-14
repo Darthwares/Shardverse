@@ -2,6 +2,7 @@ import "./studio.css";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { assets } from "./assets/index.js";
+import { newHero } from "./rpg/adventure.js";
 import { actors } from "./stag.js";
 import { batch, group, mesh, paint, unlit, v, glow } from "./art.js";
 import { advanceField } from "./field.js";
@@ -97,10 +98,13 @@ const ground = {
 };
 const observer = { x: 0, z: 0, angle: 0 };
 const stage = group(scene);
+// A deep link may select a visitor or prop before the first actor preview.
+stage.visible = false;
 const { mount, rider } = assets.load(
   { mount: "actors/moonstag@1", rider: "actors/wayfarer@1" },
   {},
 );
+rider.dress(newHero());
 const helpers = [mount, rider].map((actor) => {
   const helper = new T.SkeletonHelper(actor.root);
   helper.material.depthTest = false;
@@ -211,7 +215,8 @@ function previewFor(id) {
   if (id.startsWith("visitors/")) {
     root.add(item.root);
     root.scale.setScalar(2.4 / item.height);
-    result.distance = /bat|dragon|bird|koi/.test(id) ? 15 : 7;
+    result.front = true;
+    result.distance = /bat|dragon|bird|koi/.test(id) ? 9.5 : 7;
     result.tick = (_, dt) => item.tick(dt, true);
     return result;
   }
