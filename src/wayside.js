@@ -1,3 +1,4 @@
+import { passages } from "./crossings.js";
 import * as T from "three";
 import { air } from "./field.js";
 import { color, batch, paint, group, mesh, glow, unlit } from "./art.js";
@@ -44,6 +45,7 @@ export function wayside(scene, objects, rock) {
       zone = location(x, z);
     if (
       !regions[zone] ||
+      passages.some((g) => Math.hypot(g.x - x, g.z - z) < 15) ||
       clearing(x, z, 2) ||
       y < 0.08 ||
       road(x, z) < 3.43 ||

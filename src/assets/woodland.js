@@ -63,16 +63,23 @@ function leafCloud() {
     }
   });
 }
-function tree(r) {
+function tree(r, archWidth) {
   const x = r() * 4 - 2,
     z = r() * 4 - 2;
   const wood = [
     sweep(
       [
-        [0, -6.2, 0, 1.54],
-        [0, -2.4, 0, 2.31],
-        [0, -1.6, 0, 2.48],
-        [0, 0.2, 0, 1.97],
+        ...(archWidth
+          ? [
+              [0, 13 / archWidth, 0, 0.3],
+              [0, 16 / archWidth, 0, 1.05],
+            ]
+          : [
+              [0, -6.2, 0, 1.54],
+              [0, -2.4, 0, 2.31],
+              [0, -1.6, 0, 2.48],
+              [0, 0.2, 0, 1.97],
+            ]),
         [x * 0.45, 3, 0, 1.37],
         [x, 7, z, 1.24],
         [x * 0.7, 12, z * 1.4, 1],
@@ -90,20 +97,21 @@ function tree(r) {
       u = cos(a),
       w = sin(a),
       d = 2.54 + r() * 0.91;
-    wood.push(
-      sweep(
-        [
-          [x * 0.38, 3 + r() * 2, 0, 0.27],
-          [u, 1.4, w, 0.74],
-          [u * 2, 0.35, w * 2, 0.64],
-          [d * u, -0.65, d * w, 0.27],
-          [(d + 0.6) * u, -2.65, (d + 0.6) * w, 0.01],
-        ],
-        8,
-        2,
-        0.14,
-      ),
-    );
+    if (!archWidth)
+      wood.push(
+        sweep(
+          [
+            [x * 0.38, 3 + r() * 2, 0, 0.27],
+            [u, 1.4, w, 0.74],
+            [u * 2, 0.35, w * 2, 0.64],
+            [d * u, -0.65, d * w, 0.27],
+            [(d + 0.6) * u, -2.65, (d + 0.6) * w, 0.01],
+          ],
+          8,
+          2,
+          0.14,
+        ),
+      );
     const b = 6.5 + i * 1.14 + r() * 2,
       l = 4 + r() * 5;
     const end = [x + u * l, b + 3 + r() * 2, z + w * l];
@@ -255,4 +263,66 @@ export function woodland({ climate }, { seed = 302, variants = 4 } = {}) {
     farWood,
     random: r,
   };
+}
+// Keep the canopy and its high boughs. Two fluted root fans meet beneath
+// the upper trunk, leaving a true opening from both approaches at every LOD.
+export function archTree(width, seed) {
+  const [trunk, leaves] = tree(random(seed), width);
+  const parts = [trunk.scale(width, width * 1.24, width)];
+  for (const s of [-1, 1]) {
+    const rib = (nodes, n = 16, flute = 0.065) =>
+      parts.push(
+        sweep(
+          nodes.map(([x, y, z, ...r]) => [s * x, y, z, ...r]),
+          n,
+          5,
+          flute,
+        ),
+      );
+    rib(
+      [
+        [10.7, -13, 0, 5.2, 7],
+        [10, -1, 0, 5, 8],
+        [9.5, 6, 0, 4.7, 7.2],
+        [8.2, 11, 0.16 * s, 4.4, 7.5],
+        [5.6, 15, 0, 5, 8],
+        [2.8, 20, 0, 5.8, 8],
+        [1, 25, 0, 5, 6],
+      ],
+      32,
+    );
+    rib(
+      [
+        [22, -10, 0, 0.3],
+        [16, -1, 0, 3, 3.8],
+        [13, 5, 0, 3.2, 4],
+        [9, 14, 1, 3, 3],
+        [3, 28, 0, 1],
+      ],
+      12,
+    );
+    for (const f of [-1, 1]) {
+      rib([
+        [13, -11, 14 * f, 0.4],
+        [11, 0, 8 * f, 2.8],
+        [10, 5, 6 * f, 3.2],
+        [8, 13, 5 * f, 2.9],
+        [4, 19, 6 * f, 2.8],
+        [s * 1.5, 28, 4 * f, 0.8],
+      ]);
+      rib(
+        [
+          [8, -9, 11 * f, 0.2],
+          [7, 0, 6 * f, 1.8],
+          [6, 6, 5 * f, 1.48],
+          [5, 10, 5 * f, 1.45],
+          [2, 13, 6 * f, 1.45],
+          [-2, 16, 6.8 * f, 1],
+          [-5, 21, 4 * f, 0.25],
+        ],
+        12,
+      );
+    }
+  }
+  return [merge(parts), leaves];
 }

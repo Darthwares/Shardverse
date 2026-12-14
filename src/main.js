@@ -1,3 +1,6 @@
+import { rainSurfaces } from "./rain.js";
+import { ambience } from "./shards/ashenvale-ambience.js";
+import { shelterAt, passages, ring, northTrail } from "./crossings.js";
 import { actors } from "./stag.js";
 import { wayside } from "./wayside.js";
 import { traces } from "./traces.js";
@@ -18,7 +21,6 @@ import {
   follow,
   radius,
   height,
-  shore,
   road,
   footing,
   clamp,
@@ -35,6 +37,7 @@ import { forest } from "./flora.js";
 
 import { v } from "./art.js";
 const params = new URLSearchParams(window.location.search);
+if (params.get("weather") === "rain") climate.weather = "Rain";
 const profile = params.has("profile");
 const canvas = document.querySelector("#world");
 const gl = new T.WebGLRenderer({
@@ -69,9 +72,10 @@ const objects = new Obstacles(),
   landscape = new T.Group(),
   time = ground(landscape, assets.palette),
   lighting = sky(scene, objects, time),
-  trees = forest(landscape, objects, assets),
+  surfaces = rainSurfaces(),
+  trees = forest(landscape, objects, assets, surfaces),
   buildings = assets.buildings(),
-  weather = precipitation(scene),
+  weather = precipitation(scene, surfaces),
   trail = traces(scene),
   mount = actors(scene, assets.mount, assets.rider, {
     interior,
@@ -130,6 +134,13 @@ if (params.get("view") === "inn" || params.get("view") === "hearth") {
     perspective(true);
     camPitch = pitch = -0.104;
   }
+} else if (["arch", "north"].includes(params.get("view"))) {
+  const outer = params.get("view") === "arch";
+  const gate = passages[outer ? 0 : 1];
+  [p.x, p.z] = outer ? ring(2.545) : northTrail(-148);
+  camHeight = height(p.x, p.z);
+  camYaw = yaw = p.angle = Math.atan2(p.x - gate.x, p.z - gate.z);
+  camPitch = pitch = outer ? 0.33 : 0.12;
 } else if (params.get("view") === "mirrorwater") {
   p.x = 97;
   p.z = 16 * Math.sin(p.x / 35);
@@ -169,7 +180,12 @@ function travel(h) {
   pitch = 0.215;
   camHeight = height(p.x, p.z);
 }
-const audio = sound(assets.score, { height, road, shore }, lament.recordings),
+const audio = sound(
+    assets.score,
+    { height, road },
+    lament.recordings,
+    ambience,
+  ),
   ui = hud(audio, reset, travel, lament);
 ui.panel.addEventListener("beforetoggle", () => {
   if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -427,6 +443,7 @@ function frame(ms) {
       break;
     }
   }
+  if (!first) dist = trees.clearance(target, direction, dist);
   boom = Math.min(dist, boom + (dist - boom) * (1 - Math.exp(-dt * 6)));
   camera.position.copy(target).addScaledVector(direction, boom);
   camera.position.y = Math.max(
@@ -482,7 +499,15 @@ function frame(ms) {
     distance = 0;
     stamp = ms;
   }
-  audio.update(p, phase, lift ? 0 : gait, climate, room, landed);
+  audio.update(
+    p,
+    phase,
+    lift ? 0 : gait,
+    climate,
+    room,
+    landed,
+    shelterAt(p.x, p.z),
+  );
   trail(p, dt, moved, landed, camera);
   weather(camera.position, time.value);
   ui.draw(

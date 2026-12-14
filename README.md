@@ -26,6 +26,12 @@ Watch grass and ferns rustle as the rider passes, follow the wind in the ribbons
 4. **Give groups a reason to play together.** Build server-authoritative movement first, then tab targeting, cooperative roles, loot, and encounters. Make it possible to join friends without a long prerequisite grind.
 5. **Connect worlds through portals.** Let a shard advertise destinations and let the receiving server decide which appearance, inventory, and progression data it accepts.
 
+## Ride under the elders
+
+Start at the [western arch in the rain](https://darthwares.github.io/Shardverse/?view=arch&weather=rain) and press **R** to ride through it. The [north trail](https://darthwares.github.io/Shardverse/?view=north&weather=rain) has a second crossing. Look for drops bouncing off the soil, beads sliding off shrubs, and rings spreading over [Mirrorwater](https://darthwares.github.io/Shardverse/?view=mirrorwater&weather=rain). Rain quiets under the arches and inside the halls.
+
+The forest uses six stereo loops made from [seven CC0 field recordings](public/ambience/credits.txt). **Esc** opens separate sliders for music, forest and water sounds, rain, and footsteps. To use the same playback system in another shard, pass a list of files and a function that sets the levels as in [the Ashenvale mix](src/shards/ashenvale-ambience.js).
+
 ## Soundtrack
 
 Click or press a key to start **Seven Bells — The Queen’s Vigil**, a vocal setting of the game's Six Bells theme. A queen waits at the gate for her husband to return from war. Press **L** to see the original Neo-Quenya lyrics with an English translation as she sings. The phrasing uses reconstructed forms. See the [lyric sheet and language notes](public/music/seven-bells.txt).
@@ -67,7 +73,7 @@ Use a desktop browser with WebGL 2, hardware acceleration, a keyboard, and a mou
 | Mouse wheel            | Zoom all the way in to enter first person. Scroll back to leave.                                   |
 | M                      | Open or close the map                                                                              |
 | L                      | Soundtrack, song position and arrangements                                                         |
-| Escape                 | Controls and separate music and forest volume sliders                                              |
+| Escape                 | Controls and separate music, ambience, rain and movement sliders                                              |
 | V / F / H              | Toggle sound, fullscreen, or interface                                                             |
 | Home                   | Return to Moonveil Grove                                                                           |
 | P                      | Show measured frame rate and ground speed                                                          |

@@ -1,3 +1,5 @@
+import { splashes } from "./rain.js";
+import { shelterAt } from "./crossings.js";
 import { air, drift } from "./field.js";
 import * as T from "three";
 import { random, smooth, interior } from "./world.js";
@@ -42,7 +44,8 @@ export function advance(c, dt, elapsed) {
     k;
   c.autumn.value += ((c.season === 2 ? 1 : 0) - c.autumn.value) * k;
 }
-export function precipitation(scene) {
+export function precipitation(scene, surfaces) {
+  const effects = splashes(scene);
   const n = 4400,
     r = random(826),
     seeds = Float32Array.from({ length: n * 3 }, r);
@@ -77,11 +80,20 @@ export function precipitation(scene) {
   }
   const rain = field(true),
     snow = field(false);
+  const previous = new Float32Array(n).fill(-Infinity);
+  const stopped = new Uint8Array(n);
+  let wasRaining = false;
   return (cam, t) => {
     const raining = climate.condition === "Rain",
       obj = raining ? rain : snow;
     rain.visible = raining;
     snow.visible = climate.condition === "Snow";
+    effects.update(t, cam, raining ? climate.storm.value : 0);
+    if (!raining && wasRaining) {
+      stopped.fill(0);
+      previous.fill(-Infinity);
+    }
+    wasRaining = raining;
     if (!obj.visible) return;
     const pos = obj.geometry.attributes.position;
     const wrap = (f) => f - Math.floor(f) - 0.5;
@@ -101,7 +113,33 @@ export function precipitation(scene) {
       const y =
         cam.y +
         wrap(seeds[j + 2] - (t * (raining ? 17 : 1.46) + cam.y) / 22) * 22;
-      if (interior(x, z)) continue;
+      if (raining) {
+        const id = j / 3,
+          last = previous[id];
+        previous[id] = y;
+        // Each seed wraps to the top once per fall. Emit a single impact.
+        if (y > last) stopped[id] = 0;
+        if (stopped[id]) continue;
+        if (interior(x, z) || shelterAt(x, z) > 0.35) {
+          stopped[id] = 1;
+          continue;
+        }
+        const ground = surfaces.groundAt(x, z);
+        const leaf = surfaces.leafAt(x, z);
+        const top = Math.max(ground, leaf, 0);
+        if (y - 0.4 <= top) {
+          stopped[id] = 1;
+          if (last - 0.4 > top && (x - cam.x) ** 2 + (z - cam.z) ** 2 < 196)
+            effects.hit(
+              x,
+              top,
+              z,
+              top === leaf ? "leaf" : top === 0 ? "water" : "earth",
+              t,
+            );
+          continue;
+        }
+      } else if (interior(x, z) || shelterAt(x, z) > 0.35) continue;
       pos.setXYZ(count++, x, y, z);
       if (raining)
         pos.setXYZ(

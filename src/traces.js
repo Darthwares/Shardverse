@@ -2,7 +2,7 @@ import * as T from "three";
 import { air } from "./field.js";
 import { climate } from "./climate.js";
 import { texture, haze, v } from "./art.js";
-import { height, road, random, TAU, interior } from "./world.js";
+import { surface, road, random, TAU, interior } from "./world.js";
 
 function imprint(hoof) {
   const map = texture(128, (c) => {
@@ -33,19 +33,6 @@ function imprint(hoof) {
   });
 }
 
-// Sample the same two triangles as each 0.8-unit ground quad.
-// This keeps small prints flush even where the analytic height bends away.
-export function surface(x, z) {
-  const s = 0.8,
-    a = Math.floor(x / s) * s,
-    b = Math.floor(z / s) * s,
-    u = (x - a) / s,
-    w = (z - b) / s;
-  const h10 = height(a + s, b),
-    h01 = height(a, b + s);
-  if (u + w < 1) return (1 - u - w) * height(a, b) + u * h10 + w * h01;
-  return (u + w - 1) * height(a + s, b + s) + (1 - u) * h01 + (1 - w) * h10;
-}
 export function traces(scene) {
   const r = random(973),
     templates = [imprint(false), imprint(true)];

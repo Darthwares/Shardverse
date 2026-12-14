@@ -1,0 +1,34 @@
+Ashenvale field recordings
+
+All seven source recordings are available from Freesound under CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+woodland.ogg
+Anya_Media — Quiet forest, birdsong and distant trees in wind
+https://freesound.org/people/Anya_Media/sounds/523386/
+
+leaves.ogg
+Anya_Media — Forest, close up of trees rustling in the wind
+https://freesound.org/people/Anya_Media/sounds/523389/
+
+rain.ogg
+Anya_Media — Forest, light rain
+https://freesound.org/people/Anya_Media/sounds/523391/
+nyoz — Tropical Rain, light in a forest with drops hitting the leaves
+https://freesound.org/people/nyoz/sounds/615747/
+
+night.ogg
+neverak — Forest Night Ambience
+https://freesound.org/people/neverak/sounds/708611/
+
+lake.ogg
+TRP — Water waves lapping, lake, gentle, close
+https://freesound.org/people/TRP/sounds/568819/
+
+hearth.ogg
+RyanKingArt — Fireplace Fire Crackling
+https://freesound.org/people/RyanKingArt/sounds/717579/
+
+The stereo excerpts were filtered, levelled, crossfaded into loops and
+encoded as Ogg Vorbis. The rain combines both recordings listed above.
+The field recording credits apply only to these ambience files.

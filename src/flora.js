@@ -1,9 +1,11 @@
+import { archTree } from "./assets/woodland.js";
+import { clearsRoad, passages, registerRoots, pointAt } from "./crossings.js";
+import { mesh, glow, unlit, group, sweep, merge, color, batch } from "./art.js";
 import { meadow, wildflowers, detailRange } from "./understory.js";
 import * as T from "three";
 import { TAU, height, road, clearing } from "./world.js";
-import { color, batch } from "./art.js";
 const { sin, cos } = Math;
-export function forest(scene, objects, assets) {
+export function forest(scene, objects, assets, surfaces) {
   const {
     wood,
     crowns,
@@ -19,18 +21,66 @@ export function forest(scene, objects, assets) {
   const smallStone = new T.DodecahedronGeometry(1);
   const plantTile = assets.plants,
     chunks = [];
+  registerRoots(objects);
+  const arches = [];
+  const gold = unlit(0xffdda3);
+  for (const [i, g] of passages.entries()) {
+    const base = group(scene, g.x, g.y, g.z);
+    base.rotation.y = g.angle;
+    const [bark, leaves] = archTree(g.width, 302 + i);
+    arches.push(mesh(base, bark, wood));
+    const w = g.width;
+    batch(
+      scene,
+      leaves,
+      crowns,
+      [[g.x, g.y, g.z, w, w * 1.24, w, g.angle, color(0xd45ee8)]],
+      false,
+    );
+    // Suspended waylights frame the road from both directions.
+    const chains = [];
+    for (const side of [-1, 1])
+      for (const sign of [-1, 1]) {
+        const u = side * 3.65,
+          v = sign * 6.12;
+        const h = height(...pointAt(g, u, v)) - g.y + 3.6;
+        chains.push(
+          sweep(
+            [
+              [u, h, v, 0.027],
+              [u, 15, v, 0.027],
+            ],
+            5,
+            1,
+          ),
+        );
+        chains.push(
+          sweep(
+            [
+              [u, h - 0.55, v, 0.001],
+              [u, h, v, 0.19],
+              [u, h + 0.44, v, 0.001],
+            ],
+            6,
+            1,
+          ),
+        );
+        glow(base, 0xffaf56, u, h, v, 2.6, 0.84);
+      }
+    mesh(base, merge(chains), gold);
+    base.updateMatrixWorld();
+  }
   const elder = [
-    [206, -13, 5.8],
+    [208, -13, 5.8],
     [148, 25, 6],
-    [12, -149, 6.4],
-    [-95, 12, 6],
-    [-120, 105, 7],
+    [-95, 23, 6],
     [203, -134, 7.8],
     [-95, -194, 5.8],
     [41, 214, 6.5],
     [5, 68, 5],
   ];
-  for (const [x, z, w] of elder) objects.add(x, z, w * 1.81);
+  const safeElders = elder.filter(([x, z, w]) => clearsRoad(x, z, 4 * w));
+  for (const [x, z, w] of safeElders) objects.add(x, z, w * 1.81);
   for (let i = -320; i < 320; i += 40)
     for (let j = -320; j < 320; j += 40) {
       const root = new T.Group();
@@ -46,7 +96,7 @@ export function forest(scene, objects, assets) {
         herbs = [],
         ferns = [];
       const type = types[Math.floor(r() * types.length)];
-      for (const [gx, gz, width] of elder)
+      for (const [gx, gz, width] of safeElders)
         if (gx >= i && gx < i + 40 && gz >= j && gz < j + 40) {
           trees.push([
             gx,
@@ -68,6 +118,7 @@ export function forest(scene, objects, assets) {
         if (
           clearing(x, z, size * 4) ||
           d < 6 + 4.1 * size ||
+          !clearsRoad(x, z, 4.1 * size) ||
           y < 0.25 ||
           objects
             .near(x, z)
@@ -126,7 +177,13 @@ export function forest(scene, objects, assets) {
           y = height(x, z),
           size = 0.23 + 2.3 * r() ** 4,
           d = road(x, z);
-        if (clearing(x, z, size) || y < -1 || d < 4.4 + size) continue;
+        if (
+          clearing(x, z, size) ||
+          y < -1 ||
+          d < 4.4 + size ||
+          !clearsRoad(x, z, 1.44 * size)
+        )
+          continue;
         if (size > 0.53) objects.add(x, z, size + 0.33, size * 2.2);
         stones.push([
           x,
@@ -157,7 +214,8 @@ export function forest(scene, objects, assets) {
           wildflowers(herbs, x, y, z, size, r() * TAU, r());
         }
       }
-      plantTile(root, lush, i, j, herbs);
+      const plants = plantTile(root, lush, i, j, herbs);
+      surfaces?.register(plants);
       const tile = chunks.at(-1);
       tile.ferns = batch(lush, frond, fernMat, ferns, false);
       tile.boulders = boulders;
@@ -165,7 +223,7 @@ export function forest(scene, objects, assets) {
         (m) => m.isInstancedMesh && m.geometry.hasAttribute("species"),
       );
     }
-  return (x, z) => {
+  const update = (x, z) => {
     for (const c of chunks) {
       const d = Math.hypot(c.x - x, c.z - z);
       if (c.boulders) c.boulders.geometry = d < 121 ? stone : smallStone;
@@ -178,4 +236,18 @@ export function forest(scene, objects, assets) {
       c.lush.visible = d < detailRange + 40;
     }
   };
+  const ray = new T.Raycaster();
+  update.clearance = (eye, direction, distance) => {
+    if (
+      !passages.some(
+        (g) => Math.hypot(eye.x - g.x, eye.z - g.z) < 24 + distance,
+      )
+    )
+      return distance;
+    ray.set(eye, direction);
+    ray.far = distance + 0.22;
+    const hit = ray.intersectObjects(arches, false)[0];
+    return hit ? Math.max(0.5, hit.distance - 0.22) : distance;
+  };
+  return update;
 }

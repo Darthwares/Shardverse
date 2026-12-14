@@ -313,5 +313,6 @@ export function understory(
     scatter(height, root, shrubs, coarse, patches);
     scatter(height, lush, herbs, fine, small);
     water(root, pads, blooms);
+    return { patches, pads, small };
   };
 }

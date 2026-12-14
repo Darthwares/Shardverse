@@ -303,7 +303,7 @@ export function hud(audio, reset, travel, lament) {
       audio.toggle() ? "M16 9l6 6m0-6-6 6" : "M16 8q4 4 0 8m3-11q7 7 0 14",
     );
   };
-  for (const id of ["music", "forest"])
+  for (const id of ["music", "forest", "rain", "steps"])
     $(id).oninput = (e) => audio.volume(id, e.target.value / 100);
   addEventListener("pointerdown", audio.start);
   addEventListener("click", audio.start);

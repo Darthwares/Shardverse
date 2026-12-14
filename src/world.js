@@ -94,6 +94,19 @@ export function height(x, z) {
   }
   return terrain;
 }
+// Sample the same two triangles as each 0.8-unit ground quad.
+// This keeps small prints flush even where the analytic height bends away.
+export function surface(x, z, sample = height) {
+  const s = 0.8,
+    a = Math.floor(x / s) * s,
+    b = Math.floor(z / s) * s,
+    u = (x - a) / s,
+    w = (z - b) / s;
+  const h10 = sample(a + s, b),
+    h01 = sample(a, b + s);
+  if (u + w < 1) return (1 - u - w) * sample(a, b) + u * h10 + w * h01;
+  return (u + w - 1) * sample(a + s, b + s) + (1 - u) * h01 + (1 - w) * h10;
+}
 export function location(x, z) {
   const room = interior(x, z);
   if (room) return room.name;
