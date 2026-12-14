@@ -141,6 +141,8 @@ export class Obstacles {
     return this.cells.get(Math.floor(x / 10) * 1000 + Math.floor(z / 10)) || [];
   }
 }
+// Keep the camera and rider above the waterline even over deep lake beds.
+export const footing = (x, z) => Math.max(-0.31, height(x, z));
 export function leap(p) {
   if (p.lift > 0 || p.vy > 0) return false;
   p.vy = 7.25;
@@ -164,7 +166,9 @@ export function ride(p, dt, forward, turn, pace, objects, strafe = 0) {
     p.speed *= pace / magnitude;
     p.side *= pace / magnitude;
   }
-  const distance = dt / METRES;
+  const base = footing(p.x, p.z);
+  const distance =
+    (dt / METRES) * (p.lift ? 1 : 1 - 0.68 * smooth(0, -0.3, base));
   let x = p.x + (-sin(p.angle) * p.speed + cos(p.angle) * p.side) * distance;
   let z = p.z + (-cos(p.angle) * p.speed - sin(p.angle) * p.side) * distance;
   for (const o of objects.near(x, z)) {
@@ -174,13 +178,60 @@ export function ride(p, dt, forward, turn, pace, objects, strafe = 0) {
       z = o.z + ((z - o.z) * o.r) / l;
     }
   }
-  const valid = (a, b) => hypot(a, b) < EDGE && height(a, b) > -0.24;
+  const valid = (a, b) => hypot(a, b) < EDGE;
   if (!valid(x, z)) {
     if (valid(x, p.z)) z = p.z;
     else if (valid(p.x, z)) x = p.x;
     else return 0;
   }
+  // A jump must not turn an unwalkable cliff into a staircase. Measure the
+  // actual resolved displacement, including obstacle pushes and diagonals.
+  const dx = x - p.x,
+    dz = z - p.z,
+    stepLength = hypot(dx, dz);
+  if (stepLength < 1e-9) return 0;
+  const rise = footing(x, z) - base;
+  const grade = rise / stepLength;
+  const steep =
+    grade > 0.94 ||
+    (road(p.x, p.z) > 3 &&
+      grade > 0.01 &&
+      hypot(
+        height(x + 0.15, z) - height(x - 0.15, z),
+        height(x, z + 0.15) - height(x, z - 0.15),
+      ) > 0.3);
+  if (steep) {
+    // Keep the tangential component so the rider can skirt a cliff.
+    const gx = height(x + 0.15, z) - height(x - 0.15, z);
+    const gz = height(x, z + 0.15) - height(x, z - 0.15);
+    const dot = (dx * gx + dz * gz) / Math.max(gx * gx + gz * gz, 1e-9);
+    x -= gx * dot;
+    z -= gz * dot;
+    const slide = hypot(x - p.x, z - p.z);
+    if (
+      slide < 0.12 * stepLength ||
+      footing(x, z) - base > 0.01 * slide ||
+      !valid(x, z) ||
+      objects
+        .near(x, z)
+        .some((o) => hypot(x - o.x, z - o.z) < o.r && !(p.lift > o.top))
+    )
+      return 0;
+  } else if (!p.lift && grade >= -0.94) {
+    const effort = smooth(road(p.x, p.z) < 3 ? 0.59 : 0.17, 0.94, abs(grade));
+    const fraction = 1 - effort * (grade > 0 ? 0.63 : 0.31);
+    x = p.x + dx * fraction;
+    z = p.z + dz * fraction;
+  }
   const moved = hypot(x - p.x, z - p.z);
+  const delta = footing(x, z) - base;
+  // On a ledge, preserve absolute altitude and let gravity take over. Jump
+  // height is also world-relative, so descending terrain cannot pull us down.
+  if (p.lift > 0 || delta < -0.94 * moved) {
+    p.lift = Math.max(0, (p.lift || 0) - delta * METRES);
+    p.vy ??= 0;
+    if (!p.lift) p.vy = 0;
+  }
   p.x = x;
   p.z = z;
   return moved * METRES;

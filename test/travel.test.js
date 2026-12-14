@@ -10,6 +10,7 @@ import {
   RUN,
   road,
   height,
+  footing,
   gravity,
   leap,
 } from "../src/world.js";
@@ -52,15 +53,66 @@ test("jump clears a low obstacle, rejects a mid-air leap and lands once", () => 
   assert.ok(leap(p));
   let landings = 0,
     max = 0;
-  for (let i = 0; i < 73; i++) {
+  const startY = height(p.x, p.z);
+  for (let i = 0; i < 120; i++) {
     if (i === 19) assert.ok(!leap(p));
     if (gravity(p, 1 / 60)) landings++;
-    max = Math.max(max, p.lift);
+    max = Math.max(max, p.lift + (height(p.x, p.z) - startY) * METRES);
     ride(p, 1 / 60, 1, 0, MOUNT, o);
   }
   assert.ok(max > 1.6 && max < 1.8 && p.z < -4);
   assert.equal(landings, 1);
   assert.equal(p.lift, 0);
+});
+test("running off Mirrorwater ledge preserves altitude until gravity lands the player in water", () => {
+  for (const fps of [12, 60, 120])
+    for (const pace of [RUN, MOUNT]) {
+      const p = { ...spawn(), x: 97, z: 2, vy: 0, lift: 0, speed: pace },
+        o = new Obstacles();
+      let peak = 0,
+        landings = 0;
+      for (let i = 0; i < fps * 3; i++) {
+        if (gravity(p, 1 / fps)) landings++;
+        for (let j = 0; j < 4; j++) {
+          const before = footing(p.x, p.z) * METRES + p.lift;
+          ride(p, 1 / (fps * 4), 1, 0, pace, o);
+          if (p.lift > 0.1) {
+            assert.ok(
+              Math.abs(footing(p.x, p.z) * METRES + p.lift - before) < 1e-6,
+            );
+            assert.ok(!leap(p));
+          }
+          peak = Math.max(peak, p.lift);
+        }
+      }
+      assert.ok(peak > 4 && p.z < -1 && !p.lift && landings === 1);
+    }
+});
+test("a rider in the lake can wade back onto the road via the western shore", () => {
+  const p = { ...spawn(), x: 55, z: -8, angle: Math.PI },
+    o = new Obstacles();
+  assert.ok(height(p.x, p.z) < -0.31);
+  for (let i = 0; i < 60 * 12; i++) {
+    gravity(p, 1 / 60);
+    ride(p, 1 / 60, 1, 0, MOUNT, o);
+    if (road(p.x, p.z) < 0.5) break;
+  }
+  assert.ok(road(p.x, p.z) < 0.5 && height(p.x, p.z) > 1);
+});
+test("the steep Mirrorwater bank stops direct runs, diagonal climbs and repeated jumps", () => {
+  for (const fps of [12, 60, 120])
+    for (const angle of [Math.PI, Math.PI - 0.65, Math.PI + 0.7]) {
+      const p = { ...spawn(), x: 97, z: -0.98, angle },
+        objects = new Obstacles();
+      const base = height(p.x, p.z);
+      for (let i = 0; i < fps * 2; i++) {
+        gravity(p, 1 / fps);
+        leap(p);
+        for (let j = 0; j < 4; j++)
+          ride(p, 1 / (4 * fps), 1, 0, MOUNT, objects);
+      }
+      assert.ok(height(p.x, p.z) < base + 0.65);
+    }
 });
 for (const fps of [12, 60, 120])
   test("guided circuit stays on dry road at " + fps + " fps", () => {

@@ -1,3 +1,6 @@
+import { wayside } from "./wayside.js";
+import { traces } from "./traces.js";
+import { advanceField } from "./field.js";
 import { climate, advance, precipitation } from "./climate.js";
 import { lodges } from "./halls.js";
 import * as T from "three";
@@ -13,6 +16,7 @@ import {
   follow,
   radius,
   height,
+  footing,
   clamp,
   ride,
   Obstacles,
@@ -47,11 +51,13 @@ addEventListener("resize", resize);
 const objects = new Obstacles(),
   time = ground(scene),
   lighting = sky(scene, objects, time),
-  trees = forest(scene, objects, time),
+  trees = forest(scene, objects),
   buildings = lodges(scene, objects),
   weather = precipitation(scene),
+  trail = traces(scene),
   mount = stag(scene),
-  ruins = landmarks(scene, objects);
+  ruins = landmarks(scene, objects),
+  details = wayside(scene, objects);
 mount.root.scale.setScalar(1 / METRES);
 const p = {
   mounted: true,
@@ -82,6 +88,13 @@ let yaw = 0.347,
   gait = 0,
   camHeight = height(p.x, p.z),
   last = 0;
+if (new URLSearchParams(window.location.search).get("view") === "mirrorwater") {
+  p.x = 97;
+  p.z = 16 * Math.sin(p.x / 35);
+  camHeight = height(p.x, p.z);
+  camYaw = yaw = -0.052;
+  camPitch = pitch = 0.29;
+}
 function perspective(enabled) {
   if (first === enabled) return;
   first = enabled;
@@ -248,7 +261,7 @@ function frame(ms) {
   }
   time.value += dt;
   advance(climate, dt, time.value);
-  const landed = gravity(p, dt);
+  let landed = false;
   const turn = held("ArrowLeft") - held("ArrowRight"),
     side = held("KeyD") - held("KeyA");
   if (turn || side) auto = false;
@@ -260,27 +273,35 @@ function frame(ms) {
   const pace =
     (p.mounted ? MOUNT : RUN) * (held("ShiftLeft", "ShiftRight") ? 0.5 : 1);
   let moved = 0;
-  for (let i = 0; i < 4; i++)
+  for (let i = 0; i < 4; i++) {
+    if (gravity(p, dt / 4)) landed = true;
+    const airborne = p.lift > 0;
     moved += ride(p, dt / 4, forward, turn, pace, objects, side);
+    if (airborne && !p.lift) landed = true;
+  }
   const lift = (p.lift || 0) / METRES,
-    y = height(p.x, p.z),
+    y = footing(p.x, p.z),
     aim = Math.abs(p.side) > 0.05 ? -Math.atan2(p.side, Math.abs(p.speed)) : 0;
   facing += (aim - facing) * (1 - Math.exp(-dt * 17));
   const sin = Math.sin(p.angle + facing),
     cos = Math.cos(p.angle + facing);
   const slope = Math.atan2(
-    height(p.x - 0.48 * sin, p.z - 0.48 * cos) -
-      height(p.x + 0.48 * sin, p.z + 0.48 * cos),
+    footing(p.x - 0.48 * sin, p.z - 0.48 * cos) -
+      footing(p.x + 0.48 * sin, p.z + 0.48 * cos),
     0.96,
   );
   phase += (moved * TAU) / (p.mounted ? 6.45 : 3.48);
   gait +=
     (Math.min(1, moved / (dt * (p.mounted ? 11 : 6.9))) - gait) *
     (1 - Math.exp(-dt * 12));
+  advanceField(time.value, dt, climate.storm.value, p, facing);
   const room = interior(p.x, p.z);
   mount.root.position.set(p.x, y + lift + (room ? 0.11 : 0), p.z);
   mount.root.rotation.set(
-    p.mounted ? slope * (1 - lift) + lift * p.vy * 0.064 : 0,
+    p.mounted
+      ? clamp(slope, -0.66, 0.66) * (1 - Math.min(1, lift * 2)) +
+          Math.min(0.65, lift) * clamp(p.vy, -9, 9) * 0.064
+      : 0,
     p.angle + facing,
     0,
     "YXZ",
@@ -298,6 +319,7 @@ function frame(ms) {
   );
   buildings(mount.root.position, time.value);
   ruins(mount.root.position, time.value);
+  details(p, time.value);
   trees(p.x, p.z);
   lighting(mount.root.position);
   if (!drag && !orbit && (turn || forward || side))
@@ -308,7 +330,9 @@ function frame(ms) {
     Math.atan2(Math.sin(yaw - camYaw), Math.cos(yaw - camYaw)) *
     (1 - Math.exp(-dt * 36));
   camPitch += (pitch - camPitch) * (1 - Math.exp(-dt * 32));
-  camHeight += (y + lift * 0.4 - camHeight) * (1 - Math.exp(-dt * 13));
+  camHeight +=
+    (y + lift - Math.min(0.4, lift * 0.6) - camHeight) *
+    (1 - Math.exp(-dt * 13));
   eye += ((p.mounted ? 0.89 : 0.54) - eye) * (1 - Math.exp(-dt * 10));
   const target = v(p.x, camHeight + eye, p.z),
     direction = v(
@@ -349,7 +373,7 @@ function frame(ms) {
   boom = Math.min(dist, boom + (dist - boom) * (1 - Math.exp(-dt * 6)));
   camera.position.copy(target).addScaledVector(direction, boom);
   camera.position.y = Math.max(
-    height(camera.position.x, camera.position.z) + 0.16,
+    Math.max(0, height(camera.position.x, camera.position.z)) + 0.16,
     camera.position.y,
   );
   const angle = clamp(
@@ -384,6 +408,7 @@ function frame(ms) {
     stamp = ms;
   }
   audio.update(p, phase, lift ? 0 : gait, climate, room, landed);
+  trail(p, dt, moved, landed, camera);
   weather(camera.position, time.value);
   ui.draw(
     p,

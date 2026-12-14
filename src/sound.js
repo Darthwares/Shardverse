@@ -1,4 +1,4 @@
-import { shore, road, clamp } from "./world.js";
+import { height, shore, road, clamp } from "./world.js";
 // Original score in D Dorian. Each bar is scheduled against the audio clock.
 const chords = [
   [38, 45, 53, 60],
@@ -168,7 +168,16 @@ export function sound() {
       0.4,
     );
     fire.gain.setTargetAtTime(room ? 0.22 : 0, t, 0.25);
+    const wading = height(p.x, p.z) < 0;
     if (landed) {
+      if (wading)
+        rustle(
+          envelope(forest, t, 0.49, 0.027, 0.67),
+          "bandpass",
+          1630,
+          0.48,
+          0.7,
+        );
       tone(forest, t, 134, 0.45, 0.005, 0.35, "sine", 0, 39);
       rustle(envelope(forest, t, 0.23, 0.009, 0.19), "bandpass", 945, 1, 0.2);
     }
@@ -245,7 +254,7 @@ export function sound() {
       rustle(
         envelope(forest, t, (p.mounted ? 0.17 : 0.29) * peak, 0.005, 0.14, pan),
         "bandpass",
-        onRoad ? 1300 : 2450,
+        wading ? 3550 : onRoad ? 1300 : 2450,
         1,
         0.15,
       );

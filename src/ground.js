@@ -1,3 +1,4 @@
+import { drift, contact, heading } from "./field.js";
 import { climate } from "./climate.js";
 import { swatches, strokes } from "./painted.js";
 import * as T from "three";
@@ -9,6 +10,8 @@ export function ground(scene) {
   const mat = paint(0xffffff, { roughness: 1 });
   mat.onBeforeCompile = (s) => {
     s.uniforms.tick = time;
+    s.uniforms.contact = contact;
+    s.uniforms.heading = heading;
     s.uniforms.sunlit = {
       get value() {
         return climate.day * (1 - climate.storm.value);
@@ -26,7 +29,7 @@ export function ground(scene) {
       );
     s.fragmentShader =
       strokes +
-      "uniform float tick,sunlit,frost,autumn,wet; varying vec2 route; varying vec3 land;\n" +
+      "uniform vec4 contact;uniform vec2 heading;uniform float tick,sunlit,frost,autumn,wet; varying vec2 route; varying vec3 land;\n" +
       s.fragmentShader.replace(
         "#include <color_fragment>",
         `
@@ -58,6 +61,20 @@ export function ground(scene) {
  diffuseColor.rgb+=vec3(.066,.048,.017)*pow(dapple,5.)*sunlit;
  `,
       );
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+      vec2 foot=land.xz-contact.xy;
+      vec2 localFoot=vec2(dot(foot,vec2(heading.y,-heading.x)),dot(foot,heading));
+      vec2 extent=mix(vec2(.19,.22),vec2(.27,.55),contact.w);
+      vec2 ellipse=localFoot/extent;
+      float shade=exp(-dot(ellipse,ellipse))*.77;
+      vec2 heel=(abs(localFoot)-mix(vec2(.065,.02),vec2(.095,.286),contact.w))/vec2(.085,.145);
+      shade+=.40*exp(-dot(heel,heel));
+      outgoingLight*=1.-vec3(1.,.965,.85)*min(.93,shade)*exp(-contact.z*.82);
+      #include <opaque_fragment>
+    `,
+    );
   };
   for (let i = -320; i < 320; i += 64)
     for (let j = -320; j < 320; j += 64) {
@@ -83,15 +100,15 @@ export function ground(scene) {
     opacity: 0.88,
   });
   water.onBeforeCompile = (s) => {
-    s.uniforms.t = time;
+    s.uniforms.drift = drift;
     s.uniforms.grain = { value: tex };
     s.fragmentShader =
-      "uniform sampler2D grain;uniform float t;\n" +
+      "uniform sampler2D grain;uniform vec2 drift;\n" +
       s.fragmentShader.replace(
         "#include <normal_fragment_maps>",
         `
  vec2 uvw=(cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz).xz;
- float wave=texture2D(grain,uvw*.085+vec2(t*.009,t*.005)).r+texture2D(grain,uvw*.16-vec2(.008*t,.012*t)).r;
+ float wave=texture2D(grain,uvw*.085-drift*.016).r+texture2D(grain,uvw*.16-drift*.024).r;
  normal=normalize(normal+vec3(dFdx(wave),dFdy(wave),0.)*1.6);
  float fresnel=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);
  diffuseColor.rgb=mix(vec3(.006,.33,.36),vec3(.42,.65,1.),fresnel)+smoothstep(1.21,1.45,wave)*.58;

@@ -1,3 +1,4 @@
+import { air, drift } from "./field.js";
 import * as T from "three";
 import { random, smooth, interior } from "./world.js";
 import { haze } from "./art.js";
@@ -88,15 +89,27 @@ export function precipitation(scene) {
     for (let j = 0; j < seeds.length; j += 3) {
       const x =
         cam.x +
-        wrap(seeds[j] + (t * (raining ? 2.5 : 0.81) - cam.x) / 38) * 38 +
+        wrap(seeds[j] + (drift.value.x * (raining ? 1 : 0.48) - cam.x) / 38) *
+          38 +
         (raining ? 0 : 0.48 * Math.sin(t + j));
-      const z = cam.z + wrap(seeds[j + 1] - cam.z / 38) * 38;
+      const z =
+        cam.z +
+        wrap(
+          seeds[j + 1] + (drift.value.y * (raining ? 1 : 0.48) - cam.z) / 38,
+        ) *
+          38;
       const y =
         cam.y +
         wrap(seeds[j + 2] - (t * (raining ? 17 : 1.46) + cam.y) / 22) * 22;
       if (interior(x, z)) continue;
       pos.setXYZ(count++, x, y, z);
-      if (raining) pos.setXYZ(count++, x + 0.057, y - 0.4, z);
+      if (raining)
+        pos.setXYZ(
+          count++,
+          x + air.value.x * 0.024,
+          y - 0.4,
+          z + air.value.y * 0.024,
+        );
     }
     pos.needsUpdate = true;
     obj.geometry.setDrawRange(0, count);

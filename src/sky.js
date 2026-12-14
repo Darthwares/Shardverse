@@ -35,8 +35,8 @@ export function sky(scene, objects, time) {
     far: 310,
   });
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.bias = -0.00027;
-  sun.shadow.normalBias = 0.044;
+  sun.shadow.bias = -0.00009;
+  sun.shadow.normalBias = 0.016;
   sun.shadow.radius = 3.25;
   const rim = new T.DirectionalLight(0x6becff, 1.45);
   rim.position.set(-0.4, 0.28, -0.8);
@@ -114,6 +114,15 @@ export function sky(scene, objects, time) {
     flame = unlit(0xffeda4);
   for (let i = 0; i < 4; i++) {
     const light = new T.PointLight(0xff9745, 38, 9, 1.7);
+    if (i === 0) {
+      light.castShadow = true;
+      light.shadow.mapSize.set(512, 512);
+      light.shadow.camera.near = 0.12;
+      light.shadow.camera.far = 9;
+      light.shadow.bias = -0.00065;
+      light.shadow.normalBias = 0.013;
+      light.shadow.radius = 2.2;
+    }
     lights.push(light);
     scene.add(light);
   }
@@ -174,6 +183,10 @@ export function sky(scene, objects, time) {
     }
     glow(bulb, 0xff973b, 0, 0, 0, 3.8, 0.79);
     glow(bulb, 0xffc75a, 0, 0, 0, 1.45, 1);
+    // The point light sits inside the lantern glass.
+    bulb.traverse((part) => {
+      part.castShadow = false;
+    });
     lanterns.push({ g, p: bulb.getWorldPosition(v()) });
   }
   for (let i = 0; i < 32; i++) {

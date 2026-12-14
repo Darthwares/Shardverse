@@ -143,10 +143,22 @@ export function landmarks(scene, objects) {
   }
   // The lake shrine and its reflection of light on the surface.
   const site = group(scene, 115, 0, -58);
+  objects.add(115, -58, 9.44);
   site.rotation.y = 0.8;
   site.scale.setScalar(1.45);
 
   for (const side of [-1, 1]) {
+    for (const [x, z] of [
+      [side * 6.4, 0],
+      [side * 10, 2],
+      [side * 13, 4],
+    ]) {
+      objects.add(
+        115 + 1.45 * (x * Math.cos(0.8) + z * Math.sin(0.8)),
+        -58 + 1.45 * (z * Math.cos(0.8) - x * Math.sin(0.8)),
+        1.73,
+      );
+    }
     pillar(site, side * 6.4, 0, 8);
     pillar(site, side * 10, 2, 4.3);
     pillar(site, side * 13, 4, 2.9);

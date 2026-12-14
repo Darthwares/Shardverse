@@ -1,3 +1,6 @@
+import { understory, meadow, wildflowers, detailRange } from "./understory.js";
+import { outcrop } from "./stone.js";
+import { sway } from "./field.js";
 import { climate } from "./climate.js";
 import * as T from "three";
 import { random, TAU, height, road, clearing } from "./world.js";
@@ -60,41 +63,6 @@ function leafCloud() {
         );
         c.fill();
       }
-    }
-  });
-}
-function sprig(flowers) {
-  return texture(256, (c, s, r) => {
-    for (let i = 0; i < (flowers ? 12 : 78); i++) {
-      const x = 75 + 106 * r(),
-        y = 30 + 165 * r(),
-        a = (x - 128) * 1.55 + 55 * (r() - 0.5),
-        w = r() * 10 + 2;
-      const g = c.createLinearGradient(0, 252, 0, y);
-      g.addColorStop(0, "#202031");
-      g.addColorStop(0.48, "#93ae9f");
-      g.addColorStop(1, "#fff");
-      c.fillStyle = g;
-      c.strokeStyle = g;
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(x, 256);
-      c.quadraticCurveTo(x + a * 0.35, y - 5, x + a, y);
-      if (!flowers) {
-        c.quadraticCurveTo(x + a * 0.3 - w, y + w, x - 3, 256);
-        c.fill();
-        continue;
-      }
-      c.stroke();
-      for (let k = 0; k < 5; k++) {
-        const b = (TAU * k) / 5;
-        c.fillStyle = "#ffeaff";
-        c.beginPath();
-        c.ellipse(x + a + 5 * cos(b), y + 5 * sin(b), 6, 3, b, 0, TAU);
-        c.fill();
-      }
-      c.fillStyle = "#fff";
-      c.fillRect(x + a - 3, y - 3, 6, 6);
     }
   });
 }
@@ -216,7 +184,7 @@ function fern(r) {
   }
   return merge(list);
 }
-export function forest(scene, objects, time) {
+export function forest(scene, objects) {
   const r = random(302),
     map = bark(),
     leaf = leafCloud();
@@ -226,10 +194,9 @@ export function forest(scene, objects, time) {
     bumpScale: 1.7,
     vertexColors: true,
   });
-  function foliage(map, wind) {
+  function foliage(map) {
     const mat = paint(0xffffff, { map, side: T.DoubleSide, alphaTest: 0.44 });
     mat.onBeforeCompile = (s) => {
-      s.uniforms.time = time;
       s.uniforms.season = climate.seasonIndex;
       s.uniforms.frost = climate.snow;
       s.vertexShader =
@@ -238,39 +205,20 @@ export function forest(scene, objects, time) {
           "#include <color_vertex>",
           `#include <color_vertex>
  float variation=fract(instanceMatrix[3].x*.157+instanceMatrix[3].z*.233);
- ${
-   wind === 0.15
-     ? `
- if(season==1.)vColor.rgb=mix(vec3(.012,.088,.139),vec3(.11,.47,.24),variation);
+  if(season==1.)vColor.rgb=mix(vec3(.012,.088,.139),vec3(.11,.47,.24),variation);
  if(season==2.)vColor.rgb=mix(vec3(.55,.026,.052),vec3(1.,.52,.052),variation);
- vColor.rgb=mix(vColor.rgb,vec3(.49,.68,.94),frost*.93);`
-     : `
- if(season==2.)vColor.rgb=mix(vColor.rgb,vec3(.51,.27,.055),.67);
- vColor.rgb=mix(vColor.rgb,vec3(.68,.79,.92),frost*.88);`
- }
+ vColor.rgb=mix(vColor.rgb,vec3(.49,.68,.94),frost*.93);
  `,
         );
-      s.vertexShader =
-        "uniform float time;\n" +
-        s.vertexShader.replace(
-          "#include <begin_vertex>",
-          `#include <begin_vertex>
- transformed.x+=${wind} * uv.y*sin(time*1.45+instanceMatrix[3].x*.8+position.z*.74+instanceMatrix[3].z*.4);`,
-        );
+      sway(s, "tree");
     };
-    mat.customProgramCacheKey = () => String(wind);
     return mat;
   }
-  const crowns = foliage(leaf, 0.15),
-    grass = foliage(sprig(false), 0.062),
-    blooms = foliage(sprig(true), 0.04);
-  const tuft = merge(
-    [0, PI / 3, (2 * PI) / 3].map((a) =>
-      new T.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(a),
-    ),
-  );
-  const stone = new T.DodecahedronGeometry(1, 0),
-    rock = paint(0xffffff, { flatShading: true });
+  const crowns = foliage(leaf),
+    plantTile = understory();
+  const fernMat = paint(0xffffff);
+  fernMat.onBeforeCompile = (s) => sway(s, "fern");
+  const { geo: stone, mat: rock } = outcrop();
   const types = Array.from({ length: 4 }, () => tree(r)),
     frond = fern(r);
   const chunks = [];
@@ -320,7 +268,6 @@ export function forest(scene, objects, time) {
       const trees = [],
         stones = [],
         herbs = [],
-        flowers = [],
         ferns = [];
       const type = types[Math.floor(r() * 4)];
       for (const [gx, gz, width] of elder)
@@ -413,12 +360,12 @@ export function forest(scene, objects, time) {
           size * (0.5 + 0.6 * r()),
           size * 0.91,
           r() * TAU,
-          color(r() < 0.4 ? 0x346059 : 0x595275).multiplyScalar(r() + 0.45),
+          color(r() < 0.4 ? 0x52777d : 0x73678d).multiplyScalar(r() + 0.45),
           r(),
           r(),
         ]);
       }
-      batch(detail, stone, rock, stones);
+      batch(root, stone, rock, stones);
       for (let k = 0; k < 2160; k++) {
         const x = i + r() * 40,
           z = j + r() * 40,
@@ -426,38 +373,16 @@ export function forest(scene, objects, time) {
         if (clearing(x, z) || d < 2.7 + r() * 1.15) continue;
         const y = height(x, z);
         if (y < 0) continue;
-        const size = 0.29 + r() * 0.73,
-          tint = color(r() < 0.62 ? 0x36b987 : 0x299b94).multiplyScalar(
-            0.64 + r() * 1.06 + 0.26 * sin(x),
-          );
-        herbs.push([
-          x,
-          y - 0.1,
-          z,
-          size * 2.25,
-          size,
-          size * 2.25,
-          r() * TAU,
-          tint,
-        ]);
+        const size = 0.29 + r() * 0.73;
+        meadow(herbs, x, y, z, size, r(), r(), r() * TAU);
         if (k < 25)
           ferns.push([x, y, z, size, size, size, r() * TAU, color(0x46d893)]);
         if (k < 205 && sin(x * 0.55) + cos(z * 0.8) > 0.22) {
-          flowers.push([
-            x,
-            y,
-            z,
-            size,
-            size * 1.22,
-            size,
-            r() * TAU,
-            color(r() < 0.38 ? 0xff78d9 : 0x9870ff).multiplyScalar(2.9),
-          ]);
+          wildflowers(herbs, x, y, z, size, r() * TAU, r());
         }
       }
-      batch(lush, tuft, grass, herbs, false);
-      batch(lush, tuft, blooms, flowers, false);
-      batch(lush, frond, rock, ferns, false);
+      plantTile(root, lush, i, j, herbs);
+      batch(lush, frond, fernMat, ferns, false);
     }
   return (x, z) => {
     for (const c of chunks) {
@@ -465,7 +390,8 @@ export function forest(scene, objects, time) {
       c.root.visible = true;
       c.detail.visible = d < 166;
       c.far.visible = !c.detail.visible;
-      c.lush.visible = d < 78;
+      // Include the tile half-diagonal and the third-person boom.
+      c.lush.visible = d < detailRange + 40;
     }
   };
 }

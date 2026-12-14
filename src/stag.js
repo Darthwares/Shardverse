@@ -1,3 +1,5 @@
+import { air as breeze } from "./field.js";
+import { interior } from "./world.js";
 import * as T from "three";
 import {
   mesh,
@@ -428,6 +430,7 @@ export function stag(scene) {
           Math.pow(Math.max(0, Math.sin(1.68 * t + i * 0.71)), 12);
       });
       head.rotation.y = 0.16 * Math.sin(t * 0.71) * (1 - f) + look * 0.22;
+      shadow.visible = !!interior(root.position.x, root.position.z);
       shadow.position.y = 0.065 - lift * METRES;
       shadow.material.opacity = 0.91 - air * 0.66;
 
@@ -541,7 +544,13 @@ export function stag(scene) {
           fold = Math.cos(u * 22 + h * 2 + t * 2) * 0.035;
         pos.setXYZ(
           i,
-          u * (0.56 + h * 0.35) + 0.04 * h * Math.sin(t * 3),
+          u * (0.56 + h * 0.35) +
+            0.04 * h * Math.sin(t * 3) +
+            0.059 *
+              h *
+              h *
+              (breeze.value.x * Math.cos(root.rotation.y) -
+                breeze.value.y * Math.sin(root.rotation.y)),
           0.663 - h * (1.11 - 0.32 * f) + u * u * h * 0.6 + fold * h,
           0.14 +
             (mounted ? 0.64 : 0.21) * h +

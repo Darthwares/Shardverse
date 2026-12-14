@@ -14,6 +14,10 @@ The road forks just below the starting overlook. Keep straight to ride into Star
 
 A day takes 12 minutes of play. At midnight, the forest advances to the next season. Auto weather alternates clear skies with showers or winter snow. Press **T** to pick a season, set the hour, pause the clock, or choose clear skies, rain, or snow independently.
 
+[Start at Mirrorwater](https://darthwares.github.io/Shardverse/?view=mirrorwater) to follow the bronze rings of the Drowned Road. Try running off the bank between the markers. You can wade back up the gentler western shore. Steep walls stop uphill movement, including repeated jumps. Falling carries no damage.
+
+Watch grass and ferns part behind the rider, follow the wind in the ribbons and cape, and look for temporary hoofprints or boot prints. The nearest lantern casts a moving shadow. Read the [zone design notes](ZONES.md) for the current landmarks and ideas for future discoveries.
+
 ## Project goals
 
 1. **Make travel rewarding on its own.** Give each shard a distinctive landscape, a score, and landmarks you can navigate by. Keep the sense of scale when a player moves at full mounted speed.
