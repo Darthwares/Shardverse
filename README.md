@@ -28,9 +28,12 @@ Watch grass and ferns rustle as the rider passes, follow the wind in the ribbons
 
 ## Soundtrack
 
-Click or press a key to start **The Last Light of Mirrorwater**. [Lament](https://suno.com/song/9ab495b6-559b-4529-9406-a21bae946733) and [Echoes](https://suno.com/song/5567319d-77d0-4e4e-b50f-e15882ff126f) alternate in the background for about 10 minutes 49 seconds per cycle. Both recordings were generated with Suno Pro using original lyrics. The game hosts the files directly.
+Click or press a key to start **Seven Bells — The Queen’s Vigil**, a vocal setting of the game's Six Bells theme. A queen waits at the gate for her husband to return from war. Press **L** to see the original Neo-Quenya lyrics with an English translation as she sings. The phrasing uses reconstructed forms. See the [lyric sheet and language notes](public/music/seven-bells.txt).
 
-Press **L** to switch songs, seek or choose **Six Bells**, the six-minute instrumental that also plays if a file fails to load. Choral and Solo open optional Suno players for the earlier song _Where the Sixth Bell Sleeps_. Start a stream in the player, then return to the trail. Select Lament or Echoes to resume the in-game playlist.
+The background rotation lasts about 22 minutes 47 seconds. [Seven Bells](https://suno.com/song/96b06df2-c6cb-488f-979f-76e49c7c694c) and [Quiet Vigil](https://suno.com/song/26266107-0056-45b7-b3be-ed79c25b3cd4) alternate with [Lament](https://suno.com/song/9ab495b6-559b-4529-9406-a21bae946733) and [Echoes](https://suno.com/song/5567319d-77d0-4e4e-b50f-e15882ff126f) from *The Last Light of Mirrorwater*. All four recordings were generated with Suno Pro and play directly from the game.
+
+Press **L** to switch tracks, seek or choose **Six Bells**, the six-minute instrumental that also plays if a file fails to load. Choral and Solo open optional Suno players for the earlier song _Where the Sixth Bell Sleeps_. Select any bundled recording to resume the playlist.
+
 
 ## Shared assets
 

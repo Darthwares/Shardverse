@@ -454,6 +454,23 @@ input {
   min-width: 0;
   cursor: pointer;
 }
+#verse {
+  margin: 16px 0 0;
+  padding: 14px 0;
+  border-block: 1px solid #bd975c44;
+  line-height: 1.55;
+}
+#elvish {
+  font:
+    italic 21px Georgia,
+    serif;
+  color: #ffe3ab;
+}
+#translation {
+  color: #a0efe6;
+  margin-top: 5px;
+  font-size: 14px;
+}
 #listen iframe {
   width: 100%;
   height: 215px;

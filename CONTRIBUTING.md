@@ -54,4 +54,4 @@ export const coast = {
 3. Verify the default preview, a second instance with different options, and placement in the intended shard. Run `npm test` and `npm run build`. For animation, check both mount states, turns, slopes, jumps and idle transitions.
 4. Open a pull request with the ID, author, source, permitted uses, dependencies, preview and test results. Include only work you have permission to publish and redistribute. Attribution and usage metadata travel with the pack.
 
-The two bundled Mirrorwater recordings were generated on Suno Pro for this demo. The earlier free-plan takes stay on Suno. Check the rights for each recording before reusing music outside this project. A public repository alone does not grant a separate license to redistribute its contents.
+The four bundled Ashenvale recordings were generated on Suno Pro for this demo. The earlier free-plan takes stay on Suno. Check the rights for each recording before reusing music outside this project. A public repository alone does not grant a separate license to redistribute its contents.

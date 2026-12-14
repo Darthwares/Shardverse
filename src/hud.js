@@ -199,8 +199,18 @@ export function hud(audio, reset, travel, lament) {
   const instrumental = { name: "Six Bells" };
   const variants = [...lament.recordings, instrumental, ...lament.takes];
   let selected;
+  function showLine(time) {
+    const line = selected.cues.find((c) => time >= c.start && time < c.end);
+    const original = line?.original ?? "✦  ✦  ✦  ✦  ✦  ✦  ◇";
+    if ($("elvish").textContent === original) return;
+    $("elvish").textContent = original;
+    $("translation").textContent =
+      line?.english ?? "The seventh bell is for the king’s return.";
+  }
   function choose(take) {
     selected = take;
+    $("verse").hidden = !take.cues;
+    if (take.cues) showLine(0);
     $("trackTime").hidden = !take.file;
     $("seek").value = 0;
     $("elapsed").textContent = "0:00";
@@ -222,12 +232,14 @@ export function hud(audio, reset, travel, lament) {
       frame.src = "https://suno.com/embed/" + take.id;
       $("listen").append(frame);
       $("songHelp").textContent =
-        "Press play in Suno, then return to the trail. Choose Lament or Echoes to resume the background playlist.";
+        "Press play in Suno, then return to the trail. Choose Seven Bells to resume the background playlist.";
     } else {
       $("songHelp").textContent = take.file
-        ? "Lament and Echoes alternate as you ride. Six Bells plays the instrumental. Choral and Solo open Suno."
+        ? take.cues
+          ? "A queen waits at the gate for her king to return from war. Sung in Neo-Quenya, with an English translation."
+          : "Four recordings alternate as you ride. Six Bells plays the instrumental. Choral and Solo open Suno."
         : audio.failed
-          ? "The recording couldn’t load. Playing Six Bells instead. Select Lament or Echoes to retry."
+          ? "The recording couldn’t load. Playing Six Bells instead. Select any recording to retry."
           : "Six minutes of harp, strings and bells, performed in your browser.";
     }
   }
@@ -244,6 +256,7 @@ export function hud(audio, reset, travel, lament) {
   const songTime = (t) =>
     Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
   audio.onProgress = (time, duration) => {
+    if (selected.cues) showLine(time);
     $("elapsed").textContent = songTime(time);
     $("duration").textContent = songTime(duration);
     $("seek").max = duration;

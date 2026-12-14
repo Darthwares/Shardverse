@@ -1,3 +1,5 @@
+import { sevenBells } from "./seven-bells.js";
+
 // Link-only performances, hosted by Suno. No downloaded audio in the shared pack.
 const earlier = {
   title: "Where the Sixth Bell Sleeps",
@@ -25,11 +27,13 @@ export const lament = {
   lyrics:
     "[Prologue, very distant solo voice, free time]\nEliara...\nO, rei minelle\nIvara, seirin\nEliara...\n\n[Soft harp harmonics, viols answer the voice]\n\n[Verse, low and tender]\nOru mei, ilaven\nThia lume, vae\nSola eiren, sola ven\nAi neria, mae\n\n[Contralto answer]\nEliara, eliara\nSova len, sova len\n\n[Verse, solo soprano]\nTiruva mei orena\nAvira sil e lai\nVela rei, mirathena\nTalu vi ena sai\n\n[Lament, soft layered voices]\nO, mei ara\nO, mei ara\nLiora rei minelle\nEliara\n\n[Long orchestral interlude, 32 bars, bowed viola develops the lament, harp and flute answer, then only a low open fifth]\n\n[Verse, lone voice above a cello pedal]\nSela no, evarin\nUri nava, vae\nIlava se, ilava sin\nAi neria, mae\n\n[Quiet choir]\nSova len\nSova len\nNeriel, eliara\n\n[Instrumental, 16 bars, strings rise in slow waves]\n\n[Final lament, soaring soprano answered by a reverberant mixed choir]\nO, mei ara\nO, mei ara\nLiora rei minelle\nEliara\n\nThia lume, vae\nOru mei, ilaven\nVela rei, mirathena\nSova len, sova len\n\n[Choir fades away, solo in a whisper]\nEliara...\nO, rei minelle\nIvara, seirin\nEliara...\n\n[Long instrumental epilogue, solo harp and viol, dissolving into silence]",
   recordings: [
+    sevenBells(1),
     {
       name: "Lament",
       file: (import.meta.env?.BASE_URL ?? "./") + "music/last-light.mp3",
       id: "9ab495b6-559b-4529-9406-a21bae946733",
     },
+    sevenBells(2),
     {
       name: "Echoes",
       file: (import.meta.env?.BASE_URL ?? "./") + "music/echoes.mp3",

@@ -117,10 +117,10 @@ test("ground contact fades at rest and in air without flattening grass", () => {
   assert.doesNotMatch(shader.vertexShader, /transformed\.y\s*[-+*]?=/);
 });
 
-test("Ashenvale ships both local recordings under relative Pages paths", () => {
+test("Ashenvale ships four local recordings under relative Pages paths", () => {
   assert.deepEqual(
     lament.recordings.map((song) => song.name),
-    ["Lament", "Echoes"],
+    ["Seven Bells", "Lament", "Quiet Vigil", "Echoes"],
   );
   for (const { file } of lament.recordings) {
     assert.match(file, /^\.\/music\/[\w-]+\.mp3$/);
@@ -128,6 +128,23 @@ test("Ashenvale ships both local recordings under relative Pages paths", () => {
       statSync(new URL("../public/" + file, import.meta.url)).size > 1000000,
     );
   }
+});
+
+test("Seven Bells keeps distinct bilingual timings for both singers", () => {
+  const [first, second] = lament.recordings.filter((t) => t.cues);
+  for (const { cues } of [first, second]) {
+    assert.equal(cues.length, 32);
+    for (const [i, c] of cues.entries()) {
+      assert.ok(
+        c.start >= (cues[i - 1]?.end ?? 0) &&
+          c.start < c.end &&
+          c.end <= 358.76,
+      );
+      assert.ok(c.original && c.english);
+    }
+    assert.equal(cues.at(-1).english, "Is it you?");
+  }
+  assert.notEqual(first.cues.at(-1).start, second.cues.at(-1).start);
 });
 
 test("playlist rotates, ignores stale events and falls back once on error", async () => {
