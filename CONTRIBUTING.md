@@ -1,4 +1,40 @@
-# Building with shared assets
+# Contributing to Shardverse
+
+Start with the [local setup and Moonstag example](README.md#run-locally) or [pick a first contribution](README.md#pick-a-first-contribution). Playtest reports, sketches, audio feedback and documentation fixes are welcome alongside code.
+
+## Open a pull request
+
+If you followed the README, `origin` points to the main project. [Create a fork](https://github.com/Darthwares/Shardverse/fork) and connect it once. Replace `YOUR-USERNAME` with your GitHub name. If you cloned your own fork instead, skip this command and use `origin` in the push command below.
+
+```sh
+git remote add fork https://github.com/YOUR-USERNAME/Shardverse.git
+```
+
+Create a branch with `git switch -c my-change` if you haven't already. Keep each change small enough for a reviewer to try in one place. Run these checks from the repository root.
+
+```sh
+npm test
+npm run build
+git status --short
+git diff
+```
+
+Stage the files you meant to change. The example below uses a change to the regional markers. Substitute your own paths and commit message. Leave generated files in `dist/` out of the commit.
+
+```sh
+git add -- src/wayside.js
+git diff --cached
+git commit -m "Make the Mirrorwater markers easier to spot at dusk"
+git push -u fork HEAD
+```
+
+[Open a pull request](https://github.com/Darthwares/Shardverse/compare) and choose **compare across forks**. Select your branch as the source and `Darthwares/Shardverse` → `main` as the base.
+
+- **What changed?** Describe the player experience or contributor task you improved.
+- **Where can we try it?** Give a starting path such as `/?view=arch&weather=rain` and the steps to reproduce it on your branch. For an asset, share its Studio path and ID.
+- **What did you check?** Include the tests you ran and any limits. For visual changes, attach a screenshot with **J**. For performance changes, include the browser, hardware and measurements from **P**.
+
+## Preview shared assets
 
 Open the [Asset Studio](https://darthwares.github.io/Shardverse/studio.html) or run `npm ci` and `npm start`, then open `/studio.html` on the local server. Select a model, drag to rotate and scroll to zoom. The Moonstag and Wayfarer support idle, stride, run, jump and a skeleton overlay. Copy ID gives you a versioned reference. Copy the page address to share a specific preview.
 
@@ -49,9 +85,20 @@ export const coast = {
 };
 ```
 
-1. Import the pack in [the registry](src/assets/index.js) and change the final export to `export const assets = library(core, coast)`. Use a unique lowercase category, name and major version. Keep old versions available when the factory contract changes.
+In [the registry](src/assets/index.js), replace the final `export const assets = library(core);` line with these two lines.
+
+```js
+import { coast } from "./coast.js";
+export const assets = library(core, coast);
+```
+
+1. Open [the Tideglass preview](http://127.0.0.1:5178/studio.html#coast/tideglass@1) on your local server. You should see a teal crystal. Use the port Vite printed if it differs from 5178. For your own prop, choose a unique ID with a lowercase category, name and major version. Keep old versions available when the factory contract changes.
 2. Add `needs` for context services your factory reads. The library checks the entire recipe before calling any factories. Add a custom case in [the studio](src/studio.js) for an instanced set, shader, rig or sound that needs special setup.
 3. Verify the default preview, a second instance with different options, and placement in the intended shard. Run `npm test` and `npm run build`. For animation, check both mount states, turns, slopes, jumps and idle transitions.
 4. Open a pull request with the ID, author, source, permitted uses, dependencies, preview and test results. Include only work you have permission to publish and redistribute. Attribution and usage metadata travel with the pack.
 
-The four bundled Ashenvale recordings were generated on Suno Pro for this demo. The earlier free-plan takes stay on Suno. Check the rights for each recording before reusing music outside this project. A public repository alone does not grant a separate license to redistribute its contents.
+## Credits and permissions
+
+For new audio, include a source link, the recording's license and a short description of any edits. The [ambience credits](public/ambience/credits.txt) show an example. For a new mix, describe the weather, location and slider settings you used to compare it with the music.
+
+The four bundled Ashenvale music recordings were generated on Suno Pro for this demo. The earlier free-plan takes stay on Suno. Check the rights for each recording before reusing music outside this project. A public repository alone does not grant a separate license to redistribute its contents.

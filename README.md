@@ -1,102 +1,154 @@
-# Shardverse
+<h1 align="center">Shardverse</h1>
 
-[Play Shard 01 in your browser](https://darthwares.github.io/Shardverse/)
+<p align="center">
+  A browser RPG built one world at a time with Three.js.
+</p>
 
-Share the play link with friends. Everyone gets an independent single-player session. No download or GitHub account is required.
+<p align="center">
+  <strong><a href="https://darthwares.github.io/Shardverse/">Play Ashenvale</a></strong> &nbsp; · &nbsp;
+  <a href="https://darthwares.github.io/Shardverse/studio.html">Explore Asset Studio</a> &nbsp; · &nbsp;
+  <a href="#run-locally">Run locally</a> &nbsp; · &nbsp;
+  <a href="#pick-a-first-contribution">Contribute</a>
+</p>
 
-Shardverse is a browser RPG project built around worlds called **shards**. The long-term goal is for a group of friends or a larger community to run a world of their own, set its rules, and invite players through a link.
+[![A rider on a white Moonstag looks down a lantern-lit road toward Starlight Inn, Mirrorwater and the distant peaks of Ashenvale.](docs/moonveil-grove.webp)](https://darthwares.github.io/Shardverse/)
 
-**Shard 01 · Ashenvale** is the first playable landscape. You arrive in Moonveil Grove on a white stag. Follow the lanterns beneath the eastern gate, take the crossroads across Mirrorwater, or leave the trail for the western shore. A full lap of the outer road covers about 3.22 km and takes about 3 minutes 51 seconds on the Moonstag.
+**What makes a place worth exploring before anyone gives you a quest?** Ride through the [western arch in the rain](https://darthwares.github.io/Shardverse/?view=arch&weather=rain) and listen as the drops go quiet under the roots. Follow the [bronze rings at Mirrorwater](https://darthwares.github.io/Shardverse/?view=mirrorwater) and see where the old road went.
 
-The current release is a single-player Three.js exploration demo. It runs locally in the browser. Multiplayer, enemies, quests, and persistent characters are future work.
+**Ashenvale is our first shard**, a single-player world you can explore on foot or on a Moonstag. We're building shared tools so communities can [create and host their own worlds](#project-goals).
 
-The road forks just below the starting overlook. Keep straight to ride into Starlight Inn or bear left for the lakeside gate. The map also offers travel to the doorsteps of Starlight Inn, Northwind Lodge, and Amber Hall. You can enter on foot or mounted.
-
-A day takes 12 minutes of play. At midnight, the forest advances to the next season. Auto weather alternates clear skies with showers or winter snow. Press **T** to pick a season, set the hour, pause the clock, or choose clear skies, rain, or snow independently.
-
-[Start at Mirrorwater](https://darthwares.github.io/Shardverse/?view=mirrorwater) to follow the bronze rings of the Drowned Road. Try running off the bank between the markers. You can wade back up the gentler western shore. Steep walls stop uphill movement, including repeated jumps. Falling carries no damage.
-
-Watch grass and ferns rustle as the rider passes, follow the wind in the ribbons and cape, and look for temporary hoofprints or boot prints. The nearest lantern casts a moving shadow. Read the [zone design notes](ZONES.md) for the current landmarks and ideas for future discoveries.
-
-## Project goals
-
-1. **Make travel rewarding on its own.** Give each shard a distinctive landscape, a score, and landmarks you can navigate by. Keep the sense of scale when a player moves at full mounted speed.
-2. **Let communities host their own shards.** Support public and invite-only worlds with owner-controlled rules, backups, and moderation. Aim for self-hosting without a mandatory player subscription.
-3. **Make a shard easy to build.** Separate shared movement and simulation from rendering. Give contributors a documented way to add terrain, original assets, encounters, and quests.
-4. **Give groups a reason to play together.** Build server-authoritative movement first, then tab targeting, cooperative roles, loot, and encounters. Make it possible to join friends without a long prerequisite grind.
-5. **Connect worlds through portals.** Let a shard advertise destinations and let the receiving server decide which appearance, inventory, and progression data it accepts.
-
-## Ride under the elders
-
-Start at the [western arch in the rain](https://darthwares.github.io/Shardverse/?view=arch&weather=rain) and press **R** to ride through it. The [north trail](https://darthwares.github.io/Shardverse/?view=north&weather=rain) has a second crossing. Look for drops bouncing off the soil, beads sliding off shrubs, and rings spreading over [Mirrorwater](https://darthwares.github.io/Shardverse/?view=mirrorwater&weather=rain). Rain quiets under the arches and inside the halls.
-
-The forest uses six stereo loops made from [seven CC0 field recordings](public/ambience/credits.txt). **Esc** opens separate sliders for music, forest and water sounds, rain, and footsteps. To use the same playback system in another shard, pass a list of files and a function that sets the levels as in [the Ashenvale mix](src/shards/ashenvale-ambience.js).
-
-## Soundtrack
-
-Click or press a key to start **Seven Bells — The Queen’s Vigil**, a vocal setting of the game's Six Bells theme. A queen waits at the gate for her husband to return from war. Press **L** to see the original Neo-Quenya lyrics with an English translation as she sings. The phrasing uses reconstructed forms. See the [lyric sheet and language notes](public/music/seven-bells.txt).
-
-The background rotation lasts about 22 minutes 47 seconds. [Seven Bells](https://suno.com/song/96b06df2-c6cb-488f-979f-76e49c7c694c) and [Quiet Vigil](https://suno.com/song/26266107-0056-45b7-b3be-ed79c25b3cd4) alternate with [Lament](https://suno.com/song/9ab495b6-559b-4529-9406-a21bae946733) and [Echoes](https://suno.com/song/5567319d-77d0-4e4e-b50f-e15882ff126f) from *The Last Light of Mirrorwater*. All four recordings were generated with Suno Pro and play directly from the game.
-
-Press **L** to switch tracks, seek or choose **Six Bells**, the six-minute instrumental that also plays if a file fails to load. Choral and Solo open optional Suno players for the earlier song _Where the Sixth Bell Sleeps_. Select any bundled recording to resume the playlist.
-
-
-## Shared assets
-
-[Open Asset Studio](https://darthwares.github.io/Shardverse/studio.html) to preview the rigs, buildings, forest, terrain and instrumental. The [contribution guide](CONTRIBUTING.md) walks through loading a pack, adding a prop and testing its preview.
-
-## Starlight Inn
-
-[Ride to the inn](https://darthwares.github.io/Shardverse/?view=inn) or [start by the hearth](https://darthwares.github.io/Shardverse/?view=hearth). Press **J** to save a PNG of the current view without the interface. Press **P** for frame timing and rendering counts. Add `&profile` to a view link for a fixed 1280 × 720 benchmark.
-
-[Ember hearth](https://darthwares.github.io/Shardverse/studio.html#effects/hearth@1) is a reusable flame, ember and coal effect. Add the returned root to a scene, then call its update function with elapsed seconds. Its return value controls the flicker of the nearest lodge light.
-
-## Ride
-
-Use a desktop browser with WebGL 2, hardware acceleration, a keyboard, and a mouse. Press a key or click in the game to start audio. The first load generates the forest and the map.
-
-| Input                  | Action                                                                                             |
-| ---------------------- | -------------------------------------------------------------------------------------------------- |
-| W / S                  | Ride forward / back up                                                                             |
-| A / D                  | Strafe left / right                                                                                |
-| Arrow keys             | Up / down to move, left / right to turn                                                            |
-| Shift                  | Hold for half speed. Run at 7 m/s on foot or gallop at 14 m/s (+100%).                             |
-| X                      | Mount or dismount                                                                                  |
-| Space                  | Jump                                                                                               |
-| Q                      | Toggle continuous forward travel. You can steer with the mouse or arrow keys.                      |
-| B                      | Toggle first person. Click the scene for mouse look, then press Escape to release.                 |
-| C                      | Recenter the camera                                                                                |
-| T                      | Sky, seasons, clock, and weather                                                                   |
-| Both mouse buttons     | Move forward and steer                                                                             |
-| R                      | Toggle a guided circuit. From a side trail, this places you on the outer road. Steer to take over. |
-| Left drag / right drag | Orbit the camera / steer                                                                           |
-| Mouse wheel            | Zoom all the way in to enter first person. Scroll back to leave.                                   |
-| M                      | Open or close the map                                                                              |
-| L                      | Soundtrack, song position and arrangements                                                         |
-| Escape                 | Controls and separate music, ambience, rain and movement sliders                                              |
-| V / F / H              | Toggle sound, fullscreen, or interface                                                             |
-| Home                   | Return to Moonveil Grove                                                                           |
-| P                      | Show measured frame rate and ground speed                                                          |
+**Press R** for a guided ride or **T** to change the season, weather and time. [All controls](#play-ashenvale)
 
 ## Run locally
 
-Opening `index.html` from your file manager takes you to the hosted release. To run your own checkout, open a terminal in the Shardverse folder. Use Node.js 22.15 or later in the 22 series, or a current LTS release.
+Use Git, Node.js 22.x (22.15 or later) with npm, and a desktop browser with WebGL 2. No API keys, database or game server needed.
 
 ```sh
+git clone https://github.com/Darthwares/Shardverse.git
+cd Shardverse
 npm ci
 npm start
 ```
 
-Open the local address printed by Vite and keep the terminal running while you play. The default is `http://127.0.0.1:5178/`. If that port is busy, Vite prints the next available one. `npm run dev` also works. Run `npm test` to check travel speed, collision handling, and the guided route. Run `npm run build` and `npm run preview` to try the production build. The generated `dist/` directory can be served by a static web host.
+Open the URL Vite prints, usually [127.0.0.1:5178](http://127.0.0.1:5178/). Keep that terminal running. You should see the rider facing downhill toward Starlight Inn. Open [Asset Studio](http://127.0.0.1:5178/studio.html) on the same server to inspect individual models.
 
-## How the shard works
+> **Seeing the published game instead of your edits?** Double-clicking `index.html` opens the hosted release. Use the local Vite address to see your changes. If port 5178 is busy, use the port printed in your terminal for both pages.
 
-- [World](src/world.js) defines the mathematical terrain, paths, movement and obstacles. The map and renderer sample the same functions. One map unit spans 2.65 metres.
-- [Ground](src/ground.js), [forest](src/flora.js), [sky](src/sky.js), and [ruins](src/ruins.js) use generated geometry, procedural textures, instancing, shadows, animated water, fog, and light shafts. Hemisphere and rim lights approximate bounced light.
-- [Painted ground](src/painted.js) mixes rotated brush marks in world space. [The skyline](src/horizon.js) adds distant ridges beyond the playable area. [Climate](src/climate.js) controls the seasonal colors and local precipitation. [The halls](src/halls.js) share a timber frame, interior furnishings and collision layout.
-- [The actor controller](src/stag.js) animates a 21-bone Moonstag and a 16-bone Wayfarer with procedural gait, terrain-aware legs and a saddle socket. [Sound](src/sound.js) mixes recordings, synthesized music, ambience and hoofbeats using Web Audio.
-- [HUD](src/hud.js) draws the compass, local map, and zone atlas. [Main](src/main.js) connects controls, camera, simulation, and rendering.
+### Give your Moonstag a new coat
 
-The forest takes inspiration from the scale and twilight palette of Ashenvale in World of Warcraft. The landscape, models, textures and score were created for this demo. No Blizzard game assets or recordings are included. This independent project is unaffiliated with Blizzard Entertainment.
+In [`src/shards/ashenvale.js`](src/shards/ashenvale.js), find `mount: "actors/moonstag@1",` and replace that line with the following entry.
 
-Three.js is distributed under the [MIT license](public/three-license.txt). Cinzel is distributed under the [SIL Open Font License](public/cinzel-license.txt).
+```js
+mount: {
+  id: "actors/moonstag@1",
+  options: { coat: 0x784536, antlers: 0xffcc76 },
+},
+```
+
+Save and look for a chestnut stag with golden antlers in your local game. Drag to orbit the camera. The [Moonstag in Asset Studio](http://127.0.0.1:5178/studio.html#actors/moonstag@1) should still be white.
+
+You've just changed one shard without changing the [shared model](src/assets/moonstag.js). Restore the original line when you're done experimenting.
+
+## Pick a first contribution
+
+First time contributing? Pick one small change you can show someone on a single ride.
+
+| If you enjoy… | Try this | Where to start |
+| --- | --- | --- |
+| Exploring | Ride through both tree arches. If you find a snag, share the approach, camera mode and a screenshot. | [Western arch](https://darthwares.github.io/Shardverse/?view=arch&weather=rain) · [North trail](https://darthwares.github.io/Shardverse/?view=north) · [Report a bug](https://github.com/Darthwares/Shardverse/issues/new) |
+| Worldbuilding | Sketch a clue for the missing ring at Mirrorwater. Describe what a rider sees on the first visit and what changes on the second. | [Zone ideas](ZONES.md) · [Wayside landmarks](src/wayside.js) |
+| 3D art | Make a faceted crystal and preview it by rotating and zooming in Asset Studio. | [Build your first prop](CONTRIBUTING.md#contribute-a-prop) |
+| Animation | Try **Stride** and **Jump** with **Skeleton** enabled. Capture a pose where a hoof slips or a joint bends awkwardly. | [Rig preview](https://darthwares.github.io/Shardverse/studio.html#actors/moonstag@1) · [Leg movement](src/assets/moonstag.js) |
+| Sound | Compare rain outside, under the roots and beside the hearth. Suggest a mix change with the location and slider settings. | [Ashenvale mix](src/shards/ashenvale-ambience.js) · [Hearth](https://darthwares.github.io/Shardverse/?view=hearth&weather=rain) |
+| Tests | Test that moving closer to the hearth increases its volume while the rain stays muffled. | [Weather tests](test/weather.test.js) · [Mix levels](src/shards/ashenvale-ambience.js) |
+
+**You can help without writing code.** [Browse issues](https://github.com/Darthwares/Shardverse/issues) or [share a finding](https://github.com/Darthwares/Shardverse/issues/new). Include the starting link and what you expected to happen so someone else can follow your route.
+
+### Send a change
+
+1. [Fork Shardverse](https://github.com/Darthwares/Shardverse/fork). In your local checkout, run `git switch -c my-change`.
+2. Make one focused change. Press **J** to capture before and after images without the interface. For new assets, include the source, author and permitted uses.
+3. Run the checks below in a second terminal. [Push to your fork and open a pull request](CONTRIBUTING.md#open-a-pull-request) against `main`. Tell us where to look, what changed and how you tested it.
+
+```sh
+npm test
+npm run build
+```
+
+[How shared assets work](CONTRIBUTING.md#use-a-pack-in-another-shard) · [Build and deployment history](https://github.com/Darthwares/Shardverse/actions/workflows/pages.yml)
+
+## Code map
+
+Follow a frame from input to rendering in [`src/main.js`](src/main.js), or jump straight to one system.
+
+| Change | Start here |
+| --- | --- |
+| A shard's assets | [Ashenvale recipe](src/shards/ashenvale.js) → [pack registry](src/assets/index.js) → [loader](src/assets/library.js) |
+| Movement and paths | [Terrain, gravity and collisions](src/world.js) · [Tree crossings](src/crossings.js) · [Rider controller](src/stag.js) |
+| Forest and light | [Painted ground](src/painted.js) · [Trees](src/flora.js) · [Plants](src/understory.js) · [Sky](src/sky.js) |
+| Weather and interaction | [Seasons](src/climate.js) · [Rain impacts](src/rain.js) · [Wind and grass](src/field.js) · [Tracks](src/traces.js) |
+| Landmarks | [Lodges](src/halls.js) · [Hearth](src/assets/hearth.js) ([preview](https://darthwares.github.io/Shardverse/studio.html#effects/hearth@1)) · [Shrine and gates](src/ruins.js) |
+| Characters | [Rig tools](src/assets/rig.js) · [Moonstag](src/assets/moonstag.js) · [Wayfarer](src/assets/wayfarer.js) |
+| Audio | [Mixer](src/sound.js) · [Playlist](src/shards/ashenvale-music.js) · [Ambience](src/assets/ambience.js) |
+| Interface | [Game HUD](src/hud.js) · [Styles](src/ui.css) · [Asset Studio](src/studio.js) |
+
+<details>
+<summary><strong>Testing, previewing and publishing</strong></summary>
+
+- Run a single test file with `node --test test/weather.test.js`. Try [travel](test/travel.test.js) or [tree crossings](test/crossings.test.js) for movement changes.
+- Run `npm run build` and then `npm run preview` to inspect the production build. Vite puts both pages in `dist/`.
+- The [Pages workflow](.github/workflows/pages.yml) tests, builds and publishes pushes to `main`.
+
+</details>
+
+## Play Ashenvale
+
+Start in [Moonveil Grove](https://darthwares.github.io/Shardverse/), ride down to [Starlight Inn](https://darthwares.github.io/Shardverse/?view=inn) or step straight into [the warm light of the hearth](https://darthwares.github.io/Shardverse/?view=hearth). Share any of these links with a friend. Each player gets an independent session without a download or account.
+
+A full lap on the Moonstag covers about 3.22 km in just under four minutes. A day takes 12 minutes of play, and the season changes at midnight. Watch the ribbons for wind direction and look back for hoofprints in fresh snow.
+
+<details>
+<summary><strong>Movement, camera, map and photo controls</strong></summary>
+
+| Input | Action |
+| --- | --- |
+| W / S · A / D | Move forward or back · Strafe left or right |
+| Arrow keys | Move forward or back with up and down. Turn with left and right. |
+| X · Space · Shift | Mount or dismount · Jump · Hold for half speed |
+| Q · R | Travel forward continuously · Follow the outer road automatically |
+| Left drag · Right drag · Both buttons | Orbit · Steer · Move forward and steer |
+| B · C · Scroll | Toggle first person · Recenter · Zoom all the way in for first person |
+| M · Home | Open the map and travel to a lodge · Return to Moonveil Grove |
+| T | Set the hour, pause the clock, pick a season or change the weather |
+| L · V · Esc | Choose music and read lyrics · Mute · Release mouse look or open controls and volume sliders |
+| F · H · J | Toggle fullscreen · Hide the interface · Save a photo without the interface |
+| P | Show frame timing, rendering counts and ground speed |
+
+Run at 7 m/s or gallop at 14 m/s. From a side trail, **R** moves you onto the outer road. Steer to take over. In first person, click the scene to capture the mouse. For repeatable performance checks, try [the fixed 1280 × 720 inn view](https://darthwares.github.io/Shardverse/?view=inn&profile).
+
+</details>
+
+<details>
+<summary><strong>Music, lyrics and field recordings</strong></summary>
+
+Click or press a key to start **Seven Bells — The Queen’s Vigil**. A queen waits at the gate for her husband to return from war. Press **L** to follow the Neo-Quenya words and English translation. The [lyric sheet](public/music/seven-bells.txt) explains the reconstructed language.
+
+[Seven Bells](https://suno.com/song/96b06df2-c6cb-488f-979f-76e49c7c694c) and [Quiet Vigil](https://suno.com/song/26266107-0056-45b7-b3be-ed79c25b3cd4) alternate with [Lament](https://suno.com/song/9ab495b6-559b-4529-9406-a21bae946733) and [Echoes](https://suno.com/song/5567319d-77d0-4e4e-b50f-e15882ff126f). The four Suno Pro recordings play for about 23 minutes. **Six Bells** is the six-minute [procedural instrumental](src/assets/score.js) and plays if a track fails to load. Choral and Solo open the earlier takes on Suno.
+
+Six stereo loops use [seven CC0 field recordings](public/ambience/credits.txt). Press **Esc** to balance music, forest sounds, rain and footsteps independently.
+
+</details>
+
+## Project goals
+
+**Today**, we want exploration to feel rewarding on its own. Try hiding the interface with **H**. Can you find your way back to the inn by landmarks alone?
+
+**Next**, we want to make it easier to build a second shard. A new world should be able to choose its own terrain, architecture and music while reusing movement, weather and animation. The [zone notes](ZONES.md) describe ideas for wildlife, changing water levels and discoveries that survive a return visit.
+
+**Longer term**, we want communities to host public or invite-only worlds, set their own rules, moderate play and manage backups without a mandatory player subscription. Multiplayer needs server-authoritative movement, followed by persistent characters, quests, cooperative encounters and loot. Portals would let players visit other shards, with each host deciding what can travel between worlds.
+
+## Credits and reuse
+
+Ashenvale takes inspiration from the scale and twilight palette of World of Warcraft. Shardverse is independent and unaffiliated with Blizzard Entertainment. The demo includes no Blizzard assets or recordings.
+
+[Three.js](public/three-license.txt) uses the MIT license and [Cinzel](public/cinzel-license.txt) uses the SIL Open Font License. The [field recording credits](public/ambience/credits.txt) cover the ambience loops. The repository has no project-wide license. See the [contribution guide](CONTRIBUTING.md) for asset permissions and music provenance.
