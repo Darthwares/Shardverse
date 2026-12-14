@@ -1,0 +1,254 @@
+import { shore, road, clamp } from "./world.js";
+// Original score in D Dorian. Each bar is scheduled against the audio clock.
+const chords = [
+  [38, 45, 53, 60],
+  [34, 41, 50, 57],
+  [41, 48, 55, 57],
+  [36, 43, 52, 62],
+  [38, 45, 53, 64],
+  [43, 50, 57, 59],
+  [34, 41, 50, 57],
+  [36, 43, 50, 55],
+];
+const tune = [
+  [69, 72, 74],
+  [77, 76],
+  [72, 69, 67],
+  [64],
+  [65, 69, 76],
+  [74, 71],
+  [69, 65, 62],
+  [67, 64],
+];
+const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+export function sound() {
+  let ctx,
+    master,
+    echo,
+    noise,
+    water,
+    music,
+    forest,
+    next,
+    bar = 0,
+    call = 0,
+    lastBeat = 0,
+    muted = false;
+  function gain(out, value) {
+    const g = ctx.createGain();
+    g.gain.value = value;
+    g.connect(out);
+    return g;
+  }
+  function envelope(out, t, peak, attack, duration, pan = 0) {
+    const stereo = ctx.createStereoPanner();
+    stereo.pan.value = pan;
+    stereo.connect(out);
+    const g = gain(stereo, 0);
+    g.gain.setValueAtTime(0.00001, t);
+    g.gain.linearRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.00001, t + duration);
+    return g;
+  }
+  function tone(out, t, f, peak, a, d, type = "sine", pan = 0, end = f) {
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f, t);
+    osc.frequency.exponentialRampToValueAtTime(end, t + d * 0.65);
+    osc.connect(envelope(out, t, peak, a, d, pan));
+    osc.start(t);
+    osc.stop(t + d);
+  }
+  function rustle(out, type, f, amount, seconds = 0) {
+    const filter = ctx.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.value = f;
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    src.loop = true;
+    const g = gain(out, amount);
+    src.connect(filter);
+    filter.connect(g);
+    src.start(0, Math.random() * 6);
+    if (seconds) src.stop(ctx.currentTime + seconds);
+    return g;
+  }
+  function start() {
+    if (ctx) {
+      if (ctx.state === "suspended") ctx.resume();
+      return;
+    }
+    ctx = new AudioContext();
+    master = gain(ctx.destination, 0.62);
+    music = gain(master, 0.78);
+    forest = gain(master, 0.72);
+    const impulse = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate);
+    noise = ctx.createBuffer(2, ctx.sampleRate * 8, ctx.sampleRate);
+    for (const buf of [impulse, noise])
+      for (let c = 0; c < 2; c++) {
+        const data = buf.getChannelData(c);
+        for (let i = 0; i < data.length; i++)
+          data[i] =
+            (Math.random() * 2 - 1) *
+            (buf === noise ? 1 : (1 - i / data.length) ** 3);
+      }
+    echo = ctx.createConvolver();
+    echo.buffer = impulse;
+    echo.connect(gain(master, 0.35));
+    music.connect(echo);
+    rustle(forest, "lowpass", 340, 0.38);
+    rustle(forest, "bandpass", 1200, 0.046);
+    water = rustle(forest, "bandpass", 3200, 0);
+    next = ctx.currentTime + 0.07;
+    call = next + 1;
+  }
+  function score(t) {
+    const notes = chords[bar % 8];
+    notes.forEach((n, i) => {
+      for (const detune of [0.997, 1.003])
+        tone(
+          music,
+          t,
+          hz(n) * detune,
+          0.039,
+          2.6,
+          9,
+          i < 2 ? "triangle" : "sine",
+          detune < 1 ? -0.48 : 0.48,
+        );
+    });
+    const pattern = [0, 1, 3, 2, 1, 2, 3, 1];
+    pattern.forEach((idx, i) => {
+      const f = hz(notes[idx] + 12);
+      tone(
+        music,
+        t + i * 0.625,
+        f,
+        0.059,
+        0.014,
+        2.9,
+        "sine",
+        Math.sin(i) * 0.48,
+      );
+      tone(music, t + i * 0.625, f * 2.003, 0.011, 0.01, 1.35);
+    });
+    if (bar % 16 < 12)
+      tune[bar % 8].forEach((n, i) => {
+        const f = hz(n);
+        tone(
+          music,
+          t + 0.36 + i * 1.25,
+          f,
+          0.068,
+          0.35,
+          2.9,
+          "sine",
+          0.13,
+          f * 1.003,
+        );
+        tone(music, t + 0.36 + i * 1.25, f * 2, 0.009, 0.32, 2.5);
+      });
+    bar++;
+  }
+  function update(p, phase, gait) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (t > next - 0.24) {
+      next = Math.max(t, next);
+      score(next);
+      next += 5;
+    }
+    if (t > call) {
+      const pan = Math.random() * 1.7 - 0.85,
+        f = 1350 + Math.random() * 1450;
+      for (let i = 0; i < 4; i++)
+        tone(
+          forest,
+          t + i * 0.17,
+          f + i * 160,
+          0.022,
+          0.037,
+          0.24,
+          "sine",
+          pan,
+          f * (i % 2 ? 0.88 : 1.34),
+        );
+      for (let i = 0; i < 9; i++)
+        tone(
+          forest,
+          t + 0.7 + i * 0.091,
+          4900,
+          0.006,
+          0.02,
+          0.06,
+          "sine",
+          -pan,
+          4820,
+        );
+      call = t + 2 + Math.random() * 5;
+    }
+    water.gain.setTargetAtTime(
+      0.18 * clamp(1 - shore(p.x, p.z) / 25, 0, 1),
+      t,
+      0.38,
+    );
+    const beat = Math.floor((phase * 2) / Math.PI);
+    if (beat !== lastBeat && gait > 0.14) {
+      const onRoad = road(p.x, p.z) < 3.45,
+        accent = [1, 0.54, 0.8, 0.48][beat % 4];
+      const peak = gait * accent,
+        pan = beat % 2 ? 0.24 : -0.24;
+      tone(
+        forest,
+        t,
+        138 + Math.random() * 33,
+        0.32 * peak,
+        0.004,
+        0.18,
+        "sine",
+        pan,
+        48,
+      );
+      tone(
+        forest,
+        t,
+        390 + Math.random() * 34,
+        peak * (onRoad ? 0.088 : 0.034),
+        0.001,
+        0.078,
+        "triangle",
+        pan,
+        143,
+      );
+      rustle(
+        envelope(forest, t, 0.17 * peak, 0.005, 0.14, pan),
+        "bandpass",
+        onRoad ? 1300 : 2450,
+        1,
+        0.15,
+      );
+    }
+    lastBeat = beat;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (ctx) document.hidden ? ctx.suspend() : ctx.resume();
+  });
+  return {
+    start,
+    update,
+    toggle() {
+      start();
+      muted = !muted;
+      master.gain.setTargetAtTime(muted ? 0 : 0.62, ctx.currentTime, 0.07);
+      return muted;
+    },
+    volume(which, value) {
+      start();
+      (which === "music" ? music : forest).gain.setTargetAtTime(
+        value,
+        ctx.currentTime,
+        0.1,
+      );
+    },
+  };
+}

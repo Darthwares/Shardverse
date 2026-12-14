@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Shardverse • Ashenvale</title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #130e29;
+        color: #fff;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <div id="loading">Entering Ashenvale…</div>
+    <main id="hud">
+      <header>
+        <svg viewBox="0 0 60 72" width="48" height="60">
+          <path
+            d="M30 2 50 36 30 70 10 36Z M20 12 3 36 20 60M40 12 57 36 40 60"
+            stroke="#ffdc93"
+            stroke-width="1.6"
+            fill="none"
+          />
+          <path d="M30 11 43 36 30 61 17 36Z" fill="#69f9fa" />
+          <path d="M30 11 30 38 17 36Z" fill="white" />
+          <path d="M30 61 30 38 43 36Z" fill="#227095" />
+          <path d="M30 38 43 36 30 11Z" fill="#39c1dd" />
+        </svg>
+        <div>
+          Shardverse<small>Shard 01 <b>✦</b> Ashenvale</small>
+        </div>
+      </header>
+      <div id="bearing">
+        <canvas id="compass" width="720" height="72"></canvas><span>◆</span>
+      </div>
+      <button id="mini" title="Open map (M)" aria-label="Open map">
+        <canvas id="radar" width="318" height="318"></canvas><strong>N</strong
+        ><span id="region"></span>
+      </button>
+      <footer>
+        <svg
+          viewBox="0 0 64 64"
+          width="52"
+          height="52"
+          fill="none"
+          stroke="#f7db9d"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            id="antler"
+            d="M29 31C15 21 8 28 8 8M14 23Q6 22 3 15M20 25Q13 19 16 8M26 27Q20 20 24 14M28 35Q22 29 14 30Q19 39 26 39"
+          />
+          <use href="#antler" transform="translate(64) scale(-1 1)" />
+          <path d="m32 28 7 6-3 16-4 4-4-4-3-16Z M27 40l3 3m7-3-3 3" />
+          <path d="m32 14 2 6-2 6-2-6Z" fill="#7cffff" stroke="none" />
+        </svg>
+        <div>Moonstag<small id="pace">+100% Mount speed</small></div>
+      </footer>
+      <div id="hints">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Ride</span
+        ><span><kbd>R</kbd> Guided ride</span><span><kbd>M</kbd> Map</span>
+      </div>
+      <nav>
+        <button id="mute" title="Sound (V)" aria-label="Sound">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-5v16l-5-5H3Z" />
+            <path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+          </svg>
+        </button>
+        <button id="expand" title="Fullscreen (F)" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" />
+          </svg>
+        </button>
+        <button
+          id="settings"
+          title="Controls & sound (Esc)"
+          aria-label="Controls and sound"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h6m4 0h8" />
+            <circle cx="9" cy="6" r="2" />
+            <circle cx="15" cy="12" r="2" />
+            <circle cx="11" cy="18" r="2" />
+          </svg>
+        </button>
+      </nav>
+    </main>
+    <dialog id="panel">
+      <button class="close" aria-label="Close">×</button>
+      <section id="mapview">
+        <h1>Ashenvale</h1>
+        <canvas id="atlas" width="960" height="960"></canvas>
+      </section>
+      <section id="options">
+        <h1>Controls & sound</h1>
+        <p>Ride / turn <kbd>W A S D</kbd></p>
+        <p>Half speed <kbd>Hold Shift</kbd></p>
+        <p>Follow the main loop <kbd>R</kbd></p>
+        <p>Look around <kbd>Drag</kbd></p>
+        <p>Steer <kbd>Right drag</kbd></p>
+        <p>Zoom <kbd>Scroll</kbd></p>
+        <p>Map / hide interface <kbd>M / H</kbd></p>
+        <p>Return to the grove <kbd>Home</kbd></p>
+        <label
+          >Music<input
+            type="range"
+            min="0"
+            max="100"
+            value="78"
+            id="music" /></label
+        ><label
+          >Forest & hooves<input
+            type="range"
+            min="0"
+            max="100"
+            value="72"
+            id="forest"
+        /></label>
+        <button id="return">Return to grove</button>
+      </section>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
