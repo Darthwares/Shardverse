@@ -1,9 +1,10 @@
+import { mouseGesture } from "../src/rpg/mouse.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Story } from "inkjs";
 import { campaign, newHero, stats, opening } from "../src/rpg/adventure.js";
-import { classes, storyCast, locationOf } from "../src/rpg/library.js";
+import { classes, melody, storyCast, locationOf } from "../src/rpg/library.js";
 import { voices } from "../server/voices.js";
 import { Box3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -71,7 +72,7 @@ function gameAt(job = 0) {
 
 for (const [idx, job] of classes.entries()) {
   for (const [choice, ending] of ["ring", "silence"].entries()) {
-    test(job.name + " can finish The Last Ferry • " + ending, () => {
+    test(job.name + " can finish The Six Bells • " + ending, () => {
       const { hero, game, talk, win, restore } = gameAt(idx);
       assert.equal(game.live(game.enemies[0]), false);
       talk("sera", [1, 1]);
@@ -83,10 +84,23 @@ for (const [idx, job] of classes.entries()) {
       game.collect(1);
       talk("torren");
       assert.equal(hero.stage, 2);
-      for (const id of [0, 1, 2]) win(id);
+      for (const id of [0, 1, 2]) {
+        game.collect(id + 3);
+        assert.equal(hero.shards.length, 3 + id);
+        win(id);
+        game.collect(id + 3);
+        game.collect(id + 3);
+      }
+      assert.equal(hero.shards.length, 6);
       assert.equal(restore().live(game.enemies[1]), false);
       talk("ilyra");
       assert.equal(hero.stage, 3);
+      game.advance("duel");
+      game.strike(5);
+      assert.equal(hero.stage, 3);
+      assert.equal(hero.tolls, 0);
+      melody.forEach(game.strike);
+      assert.equal(restore().hero.tolls, 6);
       talk("keeper");
       assert.equal(hero.stage, 4);
       assert.equal(opening(hero, "ilyra"), "echo");
@@ -138,11 +152,14 @@ test("combat respects focus, cooldowns, targeting, wards, jumping and recovery",
   c.focus = 0;
   assert.ok(!game.cast(1, p));
   assert.ok(game.cast(0, p));
-  assert.equal(c.focus, 12);
+  assert.equal(c.focus, 0);
+  assert.ok(c.casting);
   assert.ok(!game.cast(0, p));
   const wait = (n) => {
     for (let i = 0; i < n; i++) game.tick(0.05, p);
   };
+  wait(25);
+  assert.ok(c.focus >= 12);
   wait(23);
   assert.ok(m.wind > 0);
   assert.ok(game.cast(2, p));
@@ -216,5 +233,100 @@ test("animated visitors keep their intended height and stand on the ground", asy
       Math.abs(box.max.y - 1) < 0.001 && Math.abs(box.min.y) < 0.001,
       id,
     );
+  }
+});
+test("Movement interrupts without cost and repeat casts stop on deselect", () => {
+  const { game } = gameAt(),
+    m = game.enemies[5],
+    c = game.combat,
+    p = { x: m.x, z: m.z + 1 };
+  game.target(p);
+  game.cast(3, p);
+  game.tick(0.12, p);
+  assert.equal(m.hp, m.max);
+  p.x += 0.4;
+  game.tick(0.12, p);
+  assert.equal(c.casting, null);
+  assert.equal(c.focus, 100);
+  assert.equal(c.cool[3], 0);
+  c.auto = m;
+  for (let i = 0; i < 50; i++) game.tick(0.06, p);
+  assert.equal(m.hp, m.max - 56);
+  game.interrupt();
+  assert.equal(c.auto, null);
+  assert.equal(c.casting, null);
+});
+test("Mouse chords in either order suppress both clicks, drags do not target", () => {
+  for (const first of [0, 2]) {
+    const mouse = mouseGesture(),
+      base = { clientX: 5, clientY: 20 };
+    const one = { ...base, button: first, buttons: first === 0 ? 1 : 2 };
+    assert.equal(mouse.down(one), false);
+    assert.equal(mouse.down({ ...base, buttons: 3, button: 2 - first }), true);
+    assert.ok(!mouse.up(one));
+    assert.ok(!mouse.up({ ...one, buttons: 0 }));
+    mouse.down(one);
+    mouse.move({ ...one, clientX: 18 });
+    assert.ok(!mouse.up({ ...one, buttons: 0 }));
+    mouse.down(one);
+    assert.equal(mouse.up({ ...one, buttons: 0 }).button, first);
+  }
+});
+test("Hush counters an active cast and leaves the player's own cast intact", () => {
+  const { game, events } = gameAt(),
+    c = game.combat,
+    m = game.enemies[5],
+    p = { x: m.x, z: m.z + 1 };
+  game.target(p);
+  m.threat = true;
+  assert.equal(game.hush(p), false);
+  for (let i = 0; i < 21; i++) game.tick(0.05, p);
+  assert.ok(m.wind > 0);
+  c.focus = 50;
+  game.cast(1, p);
+  assert.ok(game.hush(p));
+  assert.equal(c.focus, 68);
+  assert.equal(c.casting.i, 1);
+  assert.equal(m.wind, 0);
+  assert.equal(c.hush, 10);
+  assert.equal(events.at(-1).type, "counter");
+  for (let i = 0; i < 36; i++) game.tick(0.05, p);
+  assert.equal(c.hp, 125);
+  assert.equal(m.hp, m.max - 39);
+});
+test("Sentry loot follows a pursuing enemy and reloads at the watch post", () => {
+  const { game, hero, restore } = gameAt(),
+    m = game.enemies[0],
+    p = { x: m.x + 5, z: m.z };
+  hero.stage = 2;
+  hero.shards = [0, 1, 2];
+  game.target(p);
+  m.threat = true;
+  m.hp = 1;
+  game.cast(0, p);
+  for (let i = 0; i < 30; i++) game.tick(0.05, p);
+  assert.notEqual(m.x, m.home.x);
+  assert.deepEqual(game.destination().slice(0, 2), [m.x, m.z]);
+  assert.deepEqual(restore().destination().slice(0, 2), [m.home.x, m.home.z]);
+});
+test("Both Veilwarden outfits bind the shared animation pack and ship their textures", () => {
+  const read = (name) => {
+    const b = readFileSync("public/wardens/" + name + ".glb");
+    return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));
+  };
+  const pack = read("motions");
+  assert.equal(pack.animations.length, 20);
+  for (const name of ["male", "female"]) {
+    const g = read(name);
+    const joints = new Set(g.skins[0].joints.map((i) => g.nodes[i].name));
+    assert.equal(joints.size, 65);
+    for (const a of pack.animations)
+      for (const channel of a.channels)
+        assert.ok(joints.has(pack.nodes[channel.target.node].name));
+    for (const image of g.images)
+      assert.equal(
+        readFileSync("public/wardens/" + image.uri).toString("ascii", 8, 12),
+        "WEBP",
+      );
   }
 });

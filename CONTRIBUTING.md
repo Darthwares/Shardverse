@@ -40,7 +40,7 @@ Try [a first dialogue edit](docs/adventure.md#try-a-first-edit) or [add a visito
 
 ## Preview shared assets
 
-Open the [Asset Studio](https://darthwares.github.io/Shardverse/studio.html) or run `npm ci` and `npm start`, then open `/studio.html` on the local server. Select a model, drag to rotate and scroll to zoom. The Moonstag and Wayfarer support idle, stride, run, jump and a skeleton overlay. Copy ID gives you a versioned reference. Copy the page address to share a specific preview.
+Open the [Asset Studio](https://darthwares.github.io/Shardverse/studio.html) or run `npm ci` and `npm start`, then open `/studio.html` on the local server. Select a model, drag to rotate and scroll to zoom. The Moonstag, Wayfarer and Veilwarden support idle, stride, run, jump and a skeleton overlay. Copy ID gives you a versioned reference. Copy the page address to share a specific preview.
 
 ## Use a pack in another shard
 
@@ -89,11 +89,11 @@ export const coast = {
 };
 ```
 
-In [the registry](src/assets/index.js), replace the final `export const assets = library(core, clipPack);` line with these two lines.
+In [the registry](src/assets/index.js), replace the final `export const assets = library(core, clipPack, wardenPack);` line with these two lines.
 
 ```js
 import { coast } from "./coast.js";
-export const assets = library(core, clipPack, coast);
+export const assets = library(core, clipPack, wardenPack, coast);
 ```
 
 1. Open [the Tideglass preview](http://127.0.0.1:5178/studio.html#coast/tideglass@1) on your local server. You should see a teal crystal. Use the port Vite printed if it differs from 5178. For your own prop, choose a unique ID with a lowercase category, name and major version. Keep old versions available when the factory contract changes.

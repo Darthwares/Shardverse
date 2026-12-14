@@ -13,9 +13,9 @@
 
 [![A rider on a white Moonstag looks down a lantern-lit road toward Starlight Inn, Mirrorwater and the distant peaks of Ashenvale.](docs/moonveil-grove.webp)](https://darthwares.github.io/Shardverse/)
 
-**The bells used to mark the hour. Last night they rang a name.** In *The Last Ferry*, Sera asks you to follow a trail of broken bell glass from Moonveil Grove to the drowned road. Forty children came home on the last boat. The king didn't. You decide what happens when the seventh bell rings.
+**Somebody hung a dead man's wet coat on Sera's door.** A tune was folded into the pocket. In *The Six Bells*, ride the drowned road, free three sentries and piece together the last crossing of the Mirrorwater ferry. Learn the queen's lullaby and decide what the people on both shores will hear at dusk.
 
-**Press K** to make your hero, then **E** to speak with Sera. Open your **journal with N** to follow the main story, carry a letter between lodges, earn a wolf companion or challenge Vael. Prefer to explore? Press **R** for a guided ride or try the [western arch in the rain](https://darthwares.github.io/Shardverse/?view=arch&weather=rain). [All controls](#play-ashenvale)
+**Press K** to make your hero. Right-click Sera under the gold exclamation mark or press **E** nearby. Open your **journal with N** to follow the main story, carry a letter between lodges, earn a wolf companion or challenge Vael. Prefer to explore? Press **R** for a guided ride or try the [western arch in the rain](https://darthwares.github.io/Shardverse/?view=arch&weather=rain). [All controls](#play-ashenvale)
 
 **Ashenvale is our first shard**, a single-player world you can explore on foot or on a Moonstag. We're building shared tools so communities can [create and host their own worlds](#project-goals).
 
@@ -34,7 +34,7 @@ Open the URL Vite prints, usually [127.0.0.1:5178](http://127.0.0.1:5178/). Keep
 
 > **Seeing the published game instead of your edits?** Double-clicking `index.html` opens the hosted release. Use the local Vite address to see your changes. If port 5178 is busy, use the port printed in your terminal for both pages.
 
-The hosted game and local build both include 48 recorded lines. For optional live NPC questions with spoken answers, see [local dialogue setup and API usage](docs/adventure.md#optional-live-questions).
+The hosted game and local build both include 51 recorded lines. For optional live NPC questions with spoken answers, see [local dialogue setup and API usage](docs/adventure.md#optional-live-questions).
 
 ### Give your Moonstag a new coat
 
@@ -95,7 +95,7 @@ Follow a frame from input to rendering in [`src/main.js`](src/main.js), or jump 
 | Quests and dialogue | [Story](story/mirrorwater.ink) · [Campaign](src/rpg/adventure.js) · [Contributor walkthrough](docs/adventure.md) |
 | Combat and gear | [Spells and item sets](src/rpg/library.js) · [Effects](src/rpg/spells.js) · [Equipment](src/assets/regalia.js) |
 | Wildlife and NPCs | [Visitor pack](src/assets/visitors.js) · [World placement](src/rpg/realm.js) · [Preview Vael](https://darthwares.github.io/Shardverse/studio.html#visitors/dragon@1) |
-| Characters | [Rig tools](src/assets/rig.js) · [Moonstag](src/assets/moonstag.js) · [Wayfarer](src/assets/wayfarer.js) |
+| Characters | [Rig tools](src/assets/rig.js) · [Moonstag](src/assets/moonstag.js) · [Veilwarden](src/assets/warden.js) · [Model credits](public/wardens/CREDITS.md) |
 | Audio | [Mixer](src/sound.js) · [Playlist](src/shards/ashenvale-music.js) · [Ambience](src/assets/ambience.js) |
 | Interface | [Game HUD](src/hud.js) · [Styles](src/ui.css) · [Asset Studio](src/studio.js) |
 
@@ -117,15 +117,17 @@ Start in [Moonveil Grove](https://darthwares.github.io/Shardverse/), ride down t
 | Input | Action |
 | --- | --- |
 | K or I | Customize your name, class, features and six gear slots. Drag the model to turn it. |
+| Left-click · Right-click | Select a model or nameplate · Talk, loot, ring a bell or repeat your first attack. Hold both buttons to run and steer. |
 | E | Talk, gather glass or study wildlife. Choose numbered dialogue replies with the number keys. |
-| N | Track a quest, travel to its objective outside combat or manage your companion. |
+| N | Review your bell fragments and the queen’s verse, track a quest or manage your companion. |
 | Tab or Shift + Tab | Cycle nearby enemies. You can also click their names. |
-| 1–4 | Cast your class spells. Hover to inspect focus costs and cooldowns. Move clear of warning circles. |
-| Esc | Close a panel, release the mouse or open display, audio and control settings. |
+| 1–4 | Cast class spells. Hover for timing and range. Movement breaks a timed cast. |
+| 5 | Use Hush during an enemy cast to interrupt it and recover focus. Dodge the marked ground while Hush recharges. |
+| Esc | Cancel a cast, drop your target, close a panel, release the mouse or open display, audio and control settings. |
 
 **Starweavers** strike from range and shield themselves. **Sunwardens** fight up close with fire and a powerful ward. **Thorncallers** slow the fight with roots and restore their own health. Try another class outside combat with **K**. Your level and equipment carry over.
 
-Your browser remembers your character, equipment, quests and choices on this site. Reloading returns you to the starting view. Open **N → Travel to objective** to catch up. **New journey** asks before clearing your hero. Local and hosted saves are separate.
+Your browser remembers your character, equipment, quests and choices on this site. Reloading returns you to the starting view. Follow the gold compass marker to resume. Side objectives also offer fast travel from the journal. **New journey** asks before clearing your hero. Local and hosted saves are separate.
 
 A full lap on the Moonstag covers about 3.22 km in just under four minutes. A day takes 12 minutes of play, and the season changes at midnight. Watch the ribbons for wind direction and look back for hoofprints in fresh snow.
 

@@ -1,3 +1,4 @@
+import { wardenPack } from "./warden.js";
 import { clipPack } from "./visitors.js";
 import { hearth } from "./hearth.js";
 import { chamberScore } from "./score.js";
@@ -53,4 +54,4 @@ export const core = {
     { id: "actors/wayfarer@1", title: "Wayfarer", create: wayfarer },
   ],
 };
-export const assets = library(core, clipPack);
+export const assets = library(core, clipPack, wardenPack);

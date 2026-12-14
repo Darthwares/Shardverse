@@ -10,9 +10,12 @@ import {
   cuts,
   speakers,
   chapters,
+  bells,
+  refrain,
+  melody,
 } from "./library.js";
 import { opening, stats } from "./adventure.js";
-import { wayfarer } from "../assets/wayfarer.js";
+import { warden } from "../assets/warden.js";
 import { idlePose } from "./realm.js";
 
 const $ = (id) => document.getElementById(id);
@@ -42,7 +45,7 @@ function mannequin() {
   renderer.setSize(320, 418, false);
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(31, 320 / 418, 0.01, 15);
-  const rig = wayfarer(),
+  const rig = warden(),
     key = new T.DirectionalLight(0xffe0bb, 3.45),
     rim = new T.DirectionalLight(0x7cfbff, 4.5);
   key.position.set(-2, 3, 3);
@@ -67,8 +70,8 @@ function mannequin() {
     const t = performance.now() / 1000;
     idlePose(rig, t, Math.sin(t * 0.75) * 0.07);
     rig.root.rotation.y = Math.PI + yaw + 0.18;
-    cam.position.set(0, (near ? 1.78 : 1.19) + tilt, near ? 1.92 : 4.45);
-    cam.lookAt(0, near ? 1.71 : 1.05, 0);
+    cam.position.set(0, (near ? 1.78 : 1.19) + tilt, near ? 1.92 : 3.78);
+    cam.lookAt(0, near ? 1.51 : 0.96, 0);
     renderer.render(scene, cam);
   }
   return {
@@ -179,6 +182,30 @@ export function panels(game, audio, save, apply, reset, move, stopMoving) {
           save();
           apply();
         }
+      const quest = {
+        roadSix: [1, "65 XP · Mistleaf cloak"],
+        sentries: [2, "90 XP · Bellglass shoulders"],
+        cradle: [3, "60 XP · Bellglass focus"],
+        seventh: [4, "145 XP · Sovereign headpiece"],
+        farewell: [4, "145 XP · Sovereign headpiece"],
+        verdict: [4, "145 XP · Sovereign headpiece"],
+        coatHome: [5, "120 XP · Sovereign chest"],
+        coatSong: [5, "120 XP · Sovereign chest"],
+      }[key];
+      if (quest) {
+        const [stage, reward] = quest;
+        const [title, goal] = chapters[stage];
+        choices.insertAdjacentHTML(
+          "beforeend",
+          '<section class="offer"><b>' +
+            title +
+            "</b><p>" +
+            goal +
+            "</p><small>Reward · " +
+            reward +
+            "</small></section>",
+        );
+      }
       story.currentChoices.forEach((choice) =>
         button(
           choices,
@@ -258,7 +285,7 @@ export function panels(game, audio, save, apply, reset, move, stopMoving) {
     const draft = structuredClone(hero);
     open(
       "wardrobe",
-      '<small>Wayfarer &nbsp; ✦ &nbsp; Character</small><h2>Choose your path</h2><div id="wardGrid"><div id="paper"><div id="turn"></div></div><div id="custom"><label>Name <input id="playerName" maxlength="18"></label><div id="jobs"></div><p id="style"></p><div id="swatches"></div><div id="slots"></div><p id="attributes"></p><button class="primary" id="wear">Save character</button></div></div>',
+      '<small>Veilwarden &nbsp; ✦ &nbsp; Character</small><h2>Choose your path</h2><div id="wardGrid"><div id="paper"><div id="turn"></div></div><div id="custom"><label>Name <input id="playerName" maxlength="18"></label><div id="jobs"></div><p id="style"></p><div id="swatches"></div><div id="slots"></div><p id="attributes"></p><button class="primary" id="wear">Save character</button></div></div>',
     );
     preview ??= mannequin();
     $("paper").prepend(preview.canvas);
@@ -291,6 +318,16 @@ export function panels(game, audio, save, apply, reset, move, stopMoving) {
           "aria-pressed",
           draft[b.dataset.key] === +b.dataset.index,
         );
+      $("swatches")
+        .querySelectorAll('[data-key="cut"]')
+        .forEach((b, i) => {
+          b.textContent = (
+            draft.body === 1
+              ? ["Parted", "Cropped", "Beard"]
+              : ["Long", "Buns", "Cropped"]
+          )[i];
+          b.setAttribute("aria-label", b.textContent);
+        });
       preview.dress(draft);
     }
     classes.forEach((job, i) => {
@@ -302,23 +339,28 @@ export function panels(game, audio, save, apply, reset, move, stopMoving) {
       b.title = job.spells.map((s) => s[0] + " · " + s[6]).join("\n");
     });
     for (const [key, title, values] of [
+      ["body", "Model", ["Feminine", "Masculine"]],
       ["skin", "Skin", skins],
       ["hair", "Hair", hairs],
       ["eyes", "Eyes", ["#57f9ff", "#ffc058", "#b698ff", "#91ff8f"]],
-      ["cut", "Style", cuts],
+      ["cut", "Haircut", cuts],
     ]) {
       const row = document.createElement("div");
       row.textContent = title;
       $("swatches").append(row);
       values.forEach((v, i) => {
-        const b = button(row, key === "cut" ? v : "", () => {
+        const b = button(row, ["body", "cut"].includes(key) ? v : "", () => {
           draft[key] = i;
           refresh();
         });
-        if (key !== "cut") b.style.background = v;
+        if (!["body", "cut"].includes(key)) b.style.background = v;
         b.setAttribute(
           "aria-label",
-          key === "eyes" ? names[i] : key === "cut" ? v : title + " " + (i + 1),
+          key === "eyes"
+            ? names[i]
+            : ["body", "cut"].includes(key)
+              ? v
+              : title + " " + (i + 1),
         );
         b.dataset.key = key;
         b.dataset.index = i;
@@ -352,7 +394,7 @@ export function panels(game, audio, save, apply, reset, move, stopMoving) {
     const h = hero;
     open(
       "log",
-      '<small>ASHENVALE &nbsp; ✦ &nbsp; QUEST JOURNAL</small><h2>The Last Ferry</h2><p id="progress"></p><div id="entries"></div><div id="logActions"></div>',
+      '<small>ASHENVALE &nbsp; ✦ &nbsp; QUEST JOURNAL</small><h2>The Six Bells</h2><p id="progress"></p><div id="entries"></div><div id="logActions"></div>',
     );
     $("progress").textContent =
       "Level " +
@@ -370,6 +412,30 @@ export function panels(game, audio, save, apply, reset, move, stopMoving) {
       if (i === h.stage)
         item.insertAdjacentHTML("beforeend", "<p>" + body + "</p>");
       $("entries").append(item);
+    }
+    if (h.shards.length) {
+      const collection = document.createElement("section");
+      collection.className = "relics";
+      collection.innerHTML =
+        "<small>Bell glass · " +
+        h.shards.length +
+        " / 6</small>" +
+        (h.stage >= 3 ? "<p>" + refrain + "</p>" : "");
+      for (const [i, [name, tint, verse, memory]] of bells.entries()) {
+        if (!h.shards.includes(i)) continue;
+        collection.insertAdjacentHTML(
+          "beforeend",
+          '<details><summary style="color:#' +
+            tint.toString(16) +
+            '">' +
+            name +
+            (melody.indexOf(i) < h.tolls ? "  ✓" : "") +
+            "</summary><p>" +
+            memory +
+            "</p></details>",
+        );
+      }
+      $("entries").append(collection);
     }
     if (h.ending)
       $("entries").insertAdjacentHTML(
@@ -445,16 +511,17 @@ export function panels(game, audio, save, apply, reset, move, stopMoving) {
           },
           "minor",
         );
-      button(
-        $("logActions"),
-        "Travel to objective",
-        () => {
-          const [x, z] = game.destination();
-          move(x, z);
-          close();
-        },
-        "minor",
-      );
+      if (h.tracking !== "main")
+        button(
+          $("logActions"),
+          "Travel to objective",
+          () => {
+            const [x, z] = game.destination();
+            move(x, z);
+            close();
+          },
+          "minor",
+        );
       button(
         $("logActions"),
         "New journey",
@@ -473,7 +540,7 @@ export function panels(game, audio, save, apply, reset, move, stopMoving) {
   function fallen() {
     open(
       "log",
-      "<small>THE LAST FERRY</small><h2>The grove calls you home</h2><p>Your equipment and quest progress are safe.</p>",
+      "<small>THE SIX BELLS</small><h2>The grove calls you home</h2><p>Your equipment and quest progress are safe.</p>",
     );
     button(
       page,

@@ -81,22 +81,176 @@
   white-space: nowrap;
 }
 #labels .nametag {
-  color: #a7ffe7;
-  font: 650 13px system-ui;
-  padding: 4px 8px;
-  background: radial-gradient(ellipse, #0d0b27a3, transparent 76%);
+  color: #97ffba;
+  font:
+    600 14px/1.15 "Segoe UI",
+    sans-serif;
+  padding: 3px 7px;
+  text-align: center;
   text-shadow:
-    0 1px 4px #000,
-    0 0 2px black;
+    0 2px 2px #000,
+    1px 0 1px #080421,
+    -1px 0 1px #080421,
+    0 -1px 1px #080421,
+    0 0 6px black;
+  cursor: pointer;
+  user-select: none;
 }
-#labels .foe {
-  color: #ffb8ae;
+#labels .nametag:hover b {
+  color: white;
+  filter: drop-shadow(0 0 5px #fbd084);
 }
-#labels .objective {
-  color: #ffe187;
+.nametag strong,
+.nametag small {
+  display: block;
+}
+.nametag small {
+  font-weight: 500;
+  font-size: 12px;
+}
+.nametag strong {
+  font: 1000 42px/0.94 Georgia;
+  color: #ffe43a;
+  -webkit-text-stroke: 1px #4e2308;
+  text-shadow:
+    0 2px #a25c0e,
+    0 0 10px #ff9900;
+}
+.nametag strong.pending {
+  color: #b9b5b1;
+  text-shadow: 0 2px black;
+}
+#labels .hostile {
+  color: #ff9b83;
+}
+#labels .glass,
+#labels .shrine,
+#labels .wild {
+  color: #ffe396;
 }
 #labels .chosen {
-  border-bottom: 2px solid #ffb38a;
+  color: white;
+  z-index: 3;
+}
+.vital {
+  height: 12px;
+  margin: 3px auto 0;
+  width: 136px;
+  position: relative;
+  background: #210f1c;
+  border: 1px solid #ac9065;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 2px #130e18,
+    0 2px 6px #09051a;
+  text-shadow: 0 1px 2px black;
+}
+.vital i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#ff7661, #c42832 44%, #831126);
+  border-radius: 3px;
+}
+.vital em {
+  position: absolute;
+  top: -5px;
+  left: -11px;
+  background: #1a1628;
+  color: #fff3b2;
+  font: 700 12px/19px Georgia;
+  width: 20px;
+  border: 1px solid #dfaf59;
+  border-radius: 50%;
+}
+.vital span {
+  position: absolute;
+  inset: 0;
+  color: white;
+  font: 700 10px/12px system-ui;
+}
+.chosen .vital {
+  border-color: #fff6c1;
+  box-shadow:
+    0 0 1px 2px #372311,
+    0 0 7px #ffc45a;
+}
+.chosen b::before,
+.chosen b::after {
+  content: "▶";
+  font-size: 11px;
+  color: #ffdf78;
+  margin: 0 6px;
+}
+.chosen b::after {
+  content: "◀";
+}
+.wind i,
+#castBar span {
+  background: linear-gradient(#ffe398, #e99a23 42%, #a34c12);
+}
+.wind {
+  margin-top: 5px;
+}
+#target.friendly span {
+  background: linear-gradient(#49ddad, #21664e);
+}
+#castBar {
+  position: absolute;
+  bottom: 118px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 246px;
+  height: 21px;
+  background: #18162b;
+  border: 2px ridge #dfbf7c;
+  border-radius: 5px;
+  font: 600 13px/21px system-ui;
+  color: white;
+  text-shadow:
+    0 1px 2px black,
+    0 0 3px black;
+  box-shadow: 0 2px 8px #0e0922;
+}
+#castBar span {
+  display: block;
+  height: 100%;
+}
+#castBar b,
+#castBar em {
+  position: absolute;
+  top: 0;
+  left: 14px;
+}
+#castBar em {
+  left: auto;
+  right: 10px;
+  font-style: normal;
+}
+#castBar .glyph {
+  position: absolute;
+  left: -35px;
+  top: -6px;
+  width: 32px;
+  border: 1px solid #fbdd83;
+  border-radius: 5px;
+}
+.offer,
+.relics {
+  margin: 14px 0;
+  padding: 12px 16px;
+  border-left: 2px solid #e9bc74;
+  background: #090b2455;
+  color: #ffe49c;
+}
+#book .offer p,
+#book .relics p {
+  font: 14px/1.5 system-ui;
+  margin: 6px 0;
+  color: #ede5db;
+}
+.relics summary {
+  cursor: pointer;
+  font: 600 15px/1.7 Georgia;
 }
 .damage {
   font: 650 23px Cinzel;
@@ -319,7 +473,7 @@
   padding: 4px 6px;
 }
 #promptbar {
-  bottom: 130px;
+  bottom: 154px;
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -331,6 +485,10 @@
   color: #ffdb93;
 }
 #notice {
+  width: max-content;
+  max-width: min(540px, 75vw);
+  white-space: normal;
+  text-align: center;
   color: #affff6;
 }
 #options select,
@@ -551,11 +709,11 @@
   outline: 2px solid #f4ce87;
   outline-offset: 2px;
 }
-#swatches > div:last-child {
+#swatches > div:is(:first-child, :last-child) {
   display: flex;
   gap: 10px;
 }
-#swatches > div:last-child button {
+#swatches > div:is(:first-child, :last-child) button {
   border-radius: 3px;
   padding: 1px 7px;
 }
@@ -727,4 +885,49 @@
   #options .settingsPane p {
     margin: 5px 0;
   }
+}
+@media (min-width: 900px) {
+  #target {
+    top: auto;
+    left: 28px;
+    bottom: 118px;
+    transform: none;
+    width: 224px;
+  }
+}
+#labels .nametag small {
+  color: inherit;
+  letter-spacing: 0.02em;
+}
+#actions button.queued {
+  box-shadow:
+    0 0 0 2px #fff2b8,
+    0 0 13px #ffc379;
+}
+#actions button.tooFar kbd {
+  color: #ff775e;
+}
+#actions #hush i {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: radial-gradient(
+    ellipse at 35% 80%,
+    #ffcc5f,
+    #cf5b34 25%,
+    #672537 55%,
+    #130c24
+  );
+}
+#hush svg {
+  filter: drop-shadow(0 2px 2px black);
+}
+#actions #hush.ready {
+  border-color: #fff9ba;
+  box-shadow:
+    0 0 0 2px orange,
+    0 0 18px 4px #ffb83d;
+}
+#actions #hush.ready i {
+  filter: brightness(1.4);
 }

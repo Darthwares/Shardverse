@@ -12,7 +12,7 @@ export const ashenvale = {
   palette: "terrain/brushes@1",
   buildings: "buildings/timber@1",
   mount: "actors/moonstag@1",
-  rider: "actors/wayfarer@1",
+  rider: "actors/warden@1",
 };
 export function loadAshenvale(scene, objects) {
   return assets.load(ashenvale, {

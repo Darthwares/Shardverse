@@ -85,7 +85,30 @@ export function spells(scene) {
       scale: ev.radius ?? (ev.i === 3 ? 1.6 : 1),
     });
   }
+  const charge = group(scene);
+  const heart = glow(charge, 0xffffff, 0, 0.72, 0, 1.25, 0.65);
+  const stars = Array.from({ length: 12 }, () =>
+    mesh(charge, crystal, unlit(0xffffff)),
+  );
   function update(dt, t, p, c, tint) {
+    charge.visible = !!c.casting;
+    if (c.casting) {
+      charge.position.set(p.x, footing(p.x, p.z), p.z);
+      const rise = 1 - c.casting.left / c.casting.duration;
+      heart.material.color.setHex(tint);
+      heart.material.opacity = 0.15 + 0.48 * rise;
+      for (const [i, s] of stars.entries()) {
+        const angle = (i * TAU) / 12 + t * 4;
+        const r = 0.66 - rise * 0.48;
+        s.position.set(
+          Math.sin(angle) * r,
+          0.15 + rise * 0.55 + 0.17 * Math.cos(angle * 3 + t),
+          Math.cos(angle) * r,
+        );
+        s.material.color.setHex(tint);
+        s.scale.set(0.013, 0.035 + rise * 0.02, 0.013);
+      }
+    }
     dome.visible = c.ward > 0;
     dome.position.set(p.x, footing(p.x, p.z) + 0.42, p.z);
     dome.rotation.y = t;

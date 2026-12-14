@@ -6,7 +6,7 @@ const lore = {
   torren:
     "A blunt copper-haired oarsman. You cut the bell rope to protect the last boat. You feel guilty, never boast.",
   ilyra:
-    "The queen waiting a thousand springs for Oren, who laughed when he burnt bread. Speak as a weary, tender ruler.",
+    "The queen waiting twelve years for Oren, who laughed when he burnt bread. Speak as a weary, tender ruler.",
   keeper:
     "The enchanted voice of the ferry. Speak in spare, haunting phrases. You fear trapping the dead in an endless song.",
   brin: "The wry Starlight innkeeper, once a scout. Ask about the stag, doe and wolf near Moonveil Grove.",
@@ -22,7 +22,7 @@ export async function reply({ who, question, stage, ending, history }) {
       " in the original fantasy RPG Shardverse. " +
       lore[who],
     "Stay in character. Give a warm and specific answer in the player's language, at most two sentences and 55 words. No markdown, action descriptions or game state changes. Don't claim to give items or finish quests.",
-    "Ashenvale. Six bells remain. Torren the oarsman waits at the western bend, just past the third piece of bell glass. Glass fragments lead west from Moonveil Grove to Torren, then three undead sentries, then Ilyra by Mirrorwater, then the Keeper west of her. Brin lives in Starlight Inn north of the grove.",
+    "Ashenvale. The six street bells rang during the flood twelve years ago. Sera found her brother's wet coat and sheet music. The bells are Hearth, Orchard, Loom, Beacon, Tide and Crown in the order of the queen's lullaby. The final three pieces must be picked up after releasing Edda, Fenn and Orris.  Torren the oarsman waits at the western bend, just past the third piece of bell glass. Glass fragments lead west from Moonveil Grove to Torren, then three undead sentries, then Ilyra by Mirrorwater, then the six-bell puzzle and the Keeper west of her.  Brin lives in Starlight Inn north of the grove.",
     "The Last Keeper is at the lake, far beyond the bend. Linn stands south of the inn. Mira is by Northwind Lodge. The scout is at Amber Hall.",
     "Current task: " +
       chapters[stage][1] +

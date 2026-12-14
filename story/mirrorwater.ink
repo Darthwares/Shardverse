@@ -1,26 +1,34 @@
 -> END
 
-=== greeting ===
-The bells used to mark the hour. Last night they rang my brother's name. Tell me, did you hear a seventh note on your way down? # sera
-+ [I heard only six. What happened to your brother?] -> brother
-+ [Tell me where to look.] -> road
+=== toll ===
+Every house on this hill has a little brass hook by the door. Look at mine. This morning somebody hung my brother's wet coat on it. He's been dead twelve years. # sera
++ [Who brought the coat?] -> pockets
++ [Did he leave a message?] -> roadSix
 
-=== brother ===
-He kept the last boat here. When the lake rose, the queen ordered him to carry the wounded first. The king was still on the far bank. # sera
-+ [And the boat?] -> road
+=== pockets ===
+Nobody saw. I emptied the pockets over the sink. Six handfuls of lake water, and this dry scrap of music. He used to whistle it on the ferry. # sera
++ [Let me see the music.] -> roadSix
 
-=== road ===
-Three drops of bell glass fell along the western path. Gather them, then find Torren at the bend. He still carries my brother's oar. # sera
-+ [Accept · Glass That Sings] -> accepted
+=== roadSix ===
+He drew six bells on the back. Three of them cracked last night. Find the glass below the grove. Take it to Torren. He and my brother rowed together. # sera
++ [Accept · The Boatman's Coat] -> accepted
 + [I need a moment.] -> END
 
 === accepted ===
 Wrap each piece in cloth. Even a little splinter remembers the sound of drowning. # sera # gather
 -> END
 
-=== waiting ===
-Turn west below the overlook. The glass shines blue against the earth. Torren waits just beyond the last piece. # sera
+=== waitingSix ===
+Read the marks inside the glass. Each family put its trade on a bell so the children could tell them apart. # sera
 -> END
+
+=== coatHome ===
+I heard the bells stop. Did he say anything? # sera
++ [He wanted you to have the coat. Complete quest.] -> thanksQuiet
+
+=== coatSong ===
+Listen. The high part. I used to have to stand on a chair to sing it with him. # sera
++ [He left that part for you. Complete quest.] -> thanks
 
 === thanks ===
 You've brought his voice back to the grove. Tonight, for the first time in years, I think I shall sleep. # sera # finish
@@ -34,22 +42,22 @@ I was afraid I'd forget the sound of him. I remember now. He used to whistle thr
 I keep a place for him at the table. Stay awhile if you like. I could use the company. # sera
 -> END
 
-=== scout ===
-You came from the grove? If Sera sent you, look for the three blue lights on the path. I'll be here. # torren
+=== scoutSix ===
+My hands are no good with glass anymore. Find all three pieces and I'll show you how they fit. # torren
 -> END
 
-=== oar ===
-There's blood in that glass. I know whose. I was in the boat when we cut the bell rope and left the king behind. # torren
-+ [Why cut the rope?] -> rope
-+ [What stands between us and the lake?] -> hollow
+=== confession ===
+Turn them over. Hearth. Loom. Tide. When the flood came, each bell called a different street down to the boat. I cut the rope before we got to Crown. # torren
++ [Why leave the royal street behind?] -> flood
++ [Where are the other three pieces?] -> sentries
 
-=== rope ===
-Each toll drew the dead closer. I cut it to save the living. Now the watchmen go on walking, waiting to be relieved. # torren
-+ [We can give them rest.] -> hollow
+=== flood ===
+The water was up to my belt. There were forty children in the boat and the king was waving us away. You'd think I'd remember his face. All I see is his sleeve. # torren
++ [What happened to the watch?] -> sentries
 
-=== hollow ===
-Three of the Hollow Watch still patrol the way down. Break their enchantment. Bring their names to the queen by the lake. # torren
-+ [Accept · The Hollow Watch] -> battle
+=== sentries ===
+Edda, Fenn and Orris still stand their posts. Break the curse on each of them and take the glass they drop. Show all six pieces to the queen. # torren
++ [Complete · The Boatman's Coat and accept The Unrelieved] -> battle
 + [I'll return when I'm ready.] -> END
 
 === battle ===
@@ -64,32 +72,32 @@ Watch the ground for violet light. Step clear before the curse takes hold. A wel
 You know what happened at the water now. Let no one tell you we lost a king for nothing. We brought home forty children. # torren
 -> END
 
-=== queen ===
-I have waited through a thousand springs for one man's footsteps. And here you stand, carrying the names of three others. # ilyra
-+ [Tell me the king's name.] -> king
-+ [Who keeps you here?] -> keeper
+=== glassQueen ===
+Six streets. Six bells. I have spent twelve years trying to remember which one my husband rang himself. # ilyra
++ [What was he like?] -> king
++ [How can we find out?] -> cradle
 
 === king ===
 Oren. He hated his crown, and he burned every loaf he baked. I had almost forgotten that about him. # ilyra
-+ [Why is the last bell silent?] -> keeper
++ [Would he have known the boatman's tune?] -> cradle
 
-=== keeper ===
-The last keeper has bound the seventh bell in shadow. Free it, and we may call the lost home. But listen to him first. # ilyra
-+ [Accept · The Keeper Below] -> summon
+=== cradle ===
+I taught him the words. Warm the house, pick the fruit, weave the sail. Light the way, cross the water, lay the crown down. Ring the six in that order and the keeper will wake. # ilyra
++ [Complete · The Unrelieved and accept A Song for Six Streets] -> awaken
 + [I must prepare.] -> END
 
-=== summon ===
-Follow the shore west. Return to me when the bell is yours. # ilyra # summon
+=== awaken ===
+Set the glass into the bells along the shore. If a note rings false, try that verse again. # ilyra # summon
 -> END
 
 === echo ===
 The lake remembers every name. It will not give them back until the keeper is free. # ilyra
 -> END
 
-=== choice ===
-One stroke will bring their voices to us, every evening, forever. Or lay the bell beneath the water and let them go. I cannot choose for both shores. # ilyra
-+ [Ring the bell. Let their voices return at dusk.] -> ring
-+ [Sink the bell. Let the dead rest.] -> silence
+=== verdict ===
+It was Crown. He rang it after the boat was gone so no one would die thinking we'd forgotten them. We can hear them every dusk if we leave the glass in place. But he must stay to ring it. # ilyra
++ [Keep the evening song. Let Oren stand watch.] -> ring
++ [Sink the glass. Release Oren and the boatman.] -> silence
 
 === ring ===
 There. Beneath the choir. He is laughing. Take my crown, keeper of the evening song. Tell Sera to listen. # ilyra # ring
@@ -103,9 +111,14 @@ The waiting is over. Let the reeds grow where the road once ran. Take my crown, 
 There is a comfort in a shore that changes. The water was never meant to be a mirror forever. # ilyra
 -> END
 
-=== warning ===
-I am the last voice of the ferry. When you find the bell, remember that a song can be a prison too. # keeper
-+ [I will remember. Release the bell.] -> duel
+=== seventh ===
+Count the bells again. Six. That seventh sound was a boy in a wet coat, whistling to keep forty children quiet. I borrowed his voice when the lake took mine. # keeper
++ [Oren? Where is the boatman now?] -> farewell
++ [I'll break the spell. Face the Last Keeper.] -> duel
+
+=== farewell ===
+At the door of his sister's house. He says she can keep the coat. Now, if you want me to let go of this rope, you'll have to prise it from my hands. # keeper
++ [Accept · The Seventh Sound] -> duel
 
 === duel ===
 Then hear the last toll of the Hollow Watch! # keeper # duel

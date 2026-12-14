@@ -212,6 +212,36 @@ function previewFor(id) {
     };
   const { item } = assets.load({ item: id }, context);
   const result = { root, center: 1.18, distance: 7.5 };
+  if (id === "actors/warden@1") {
+    item.dress(newHero());
+    root.add(item.root);
+    result.center = 0.95;
+    result.distance = 4.2;
+    result.actor = true;
+    result.meta = "Veilwarden · 65 joints · 20 animation clips";
+    item.ready.then(() => {
+      result.helper = new T.SkeletonHelper(item.root);
+      result.helper.material.depthTest = false;
+      result.helper.renderOrder = 999;
+      root.add(result.helper);
+    });
+    result.tick = (t, dt) => {
+      elapsed += dt;
+      const cycle = elapsed % 2.25;
+      const airborne =
+        mode === "jump" ? Math.max(0, 4 * cycle * (1 - cycle)) : 0;
+      item.root.position.y = airborne * 0.72;
+      item.update({
+        t,
+        dt,
+        air: airborne,
+        f: mode === "idle" ? 0 : mode === "stride" ? 0.48 : 1,
+        look: Math.sin(t) * 0.2,
+      });
+      if (result.helper) result.helper.visible = rig;
+    };
+    return result;
+  }
   if (id.startsWith("visitors/")) {
     root.add(item.root);
     root.scale.setScalar(2.4 / item.height);
@@ -414,7 +444,7 @@ renderer.setAnimationLoop(() => {
   specks.rotation.y = t * 0.045;
   preview.tick?.(t, dt);
   helpers[0].visible = rig && !!preview.mounted;
-  helpers[1].visible = rig && !!preview.actor;
+  helpers[1].visible = rig && preview.root === stage;
   controls.update();
   renderer.render(scene, camera);
 });

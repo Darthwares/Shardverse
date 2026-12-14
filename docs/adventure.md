@@ -1,12 +1,18 @@
 # Build an adventure in Shardverse
 
-Start with [The Last Ferry](../story/mirrorwater.ink). Each named section (an Ink knot) gives a speaker one line, followed by choices or an exit. The game loads a knot based on the hero’s progress. A player can walk away and return without losing an accepted objective.
+Start with [The Six Bells](../story/mirrorwater.ink). Each named section (an Ink knot) gives a speaker one line, followed by choices or an exit. The game loads a knot based on the hero’s progress. A player can walk away and return without losing an accepted objective.
 
 ## Try a first edit
 
-1. Change the **player's choice** in brackets under `=== greeting ===`. Keep the arrow and destination. This changes the prompt without changing Sera's voice recording.
+1. Change the **player's choice** in brackets under `=== toll ===`. Keep the arrow and destination. This changes the prompt without changing Sera's voice recording.
 2. Run `npm run story` to compile the edited file, then `npm start`. Press **E** beside Sera in Moonveil Grove. Use a fresh browser profile if your hero already accepted her quest.
 3. Try both routes, including declining the quest. Run `npm test` and `npm run build`. Include both the Ink file and [compiled story](../src/rpg/story.json) in a pull request.
+
+## Rehearse an encounter
+
+Under `npm start`, append `?encounter=watch` to approach the first sentry, or `?encounter=bells` to rehearse the queen's puzzle. These development previews bypass normal hero storage. Reload to repeat. The production build ignores both shortcuts.
+
+The six pieces use stable indices shared by the [relic list, melody and shrines](../src/rpg/library.js). Each post drops its piece where its sentry falls. A reload restores unclaimed drops to the post. Wrong notes keep previous correct notes. The order follows the verbs in the queen's song. The first three items in the journal are available before combat.
 
 ## Add a speaker or objective
 
@@ -32,7 +38,7 @@ This endpoint runs in the loopback development server and accepts up to 60 live 
 
 ## Add a playable class or a visitor
 
-The [class table](../src/rpg/library.js) describes four abilities per class. Each entry supplies the name, base amount, focus cost, cooldown in seconds, range in map units, effect type and tooltip. A range of zero means self-cast. Slot one restores focus. [Spell effects](../src/rpg/spells.js) receive hit events independently of the combat simulation. Update the [icon atlas](../public/art/glyphs.webp) and glyph lookup for a new class. Check each skill against the Keeper and Vael.
+The [class table](../src/rpg/library.js) describes four abilities per class. Each entry supplies the name, base amount, focus cost, cooldown in seconds, range in map units, effect type and tooltip. Set the matching entry in the class’s `castTimes` array. Zero is instant. A range of zero means self-cast. Slot one restores focus. [Spell effects](../src/rpg/spells.js) receive hit events independently of the combat simulation. Update the [icon atlas](../public/art/glyphs.webp) and glyph lookup for a new class. Check each skill against the Keeper and Vael.
 
 The [visitors pack](../src/assets/visitors.js) caches glTF loads, clones skeletons and plays animation clips. Inspect the [dragon in Asset Studio](https://darthwares.github.io/Shardverse/studio.html#visitors/dragon@1). A different shard can use the same visitor as follows.
 
@@ -46,4 +52,4 @@ await scout.ready;
 scout.tick(dt, walking);
 ```
 
-Keep new models self-contained, document their [source and permissions](../public/actors/CREDITS.md), and check the rest pose and a walking cycle. The [hero's equipment](../src/assets/regalia.js) attaches to the Wayfarer skeleton. Imported visitors have their own rigs.
+Keep new models self-contained, document their [source and permissions](../public/actors/CREDITS.md), and check the rest pose and a walking cycle. The [Veilwarden](../src/assets/warden.js) uses Quaternius clothing, body and motion GLBs with [shared WebP textures](../public/wardens/CREDITS.md). Load `actors/warden@1`, call `dress(newHero())` and await `ready` before framing the model. Every actor has a cloned skeleton, separate material tints and an independent mixer. Use [Asset Studio](https://darthwares.github.io/Shardverse/studio.html#actors/warden@1) to inspect the rig.

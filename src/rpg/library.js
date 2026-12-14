@@ -3,6 +3,7 @@
 export const classes = [
   {
     name: "Starweaver",
+    castTimes: [1.25, 1.65, 0, 2.1],
     style: "Ranged • Burst and control",
     color: 0x72dcff,
     spells: [
@@ -30,6 +31,7 @@ export const classes = [
   },
   {
     name: "Sunwarden",
+    castTimes: [0, 1.1, 0, 1.5],
     style: "Close range • Guard and burn",
     color: 0xffaa49,
     spells: [
@@ -49,6 +51,7 @@ export const classes = [
   },
   {
     name: "Thorncaller",
+    castTimes: [1.05, 0, 0, 1.85],
     style: "Ranged • Renewal and roots",
     color: 0x6df3ad,
     spells: [
@@ -154,40 +157,96 @@ export const speakers = {
   patrol: ["Vale watch", "Guardian of the pass", 2],
 };
 export const chapters = [
-  ["A bell in the grove", "Speak to Sera at the overlook."],
   [
-    "Glass That Sings",
-    "Collect three pieces of bell glass, then speak to Torren.",
+    "A coat on a hook",
+    "Right-click Sera at Moonveil Grove or approach and press E.",
   ],
   [
-    "The Hollow Watch",
-    "Release the three sentries. Bring their names to Ilyra.",
+    "The Boatman's Coat",
+    "Recover the glass of three broken bells below the grove. Take it to Torren at the bend.",
   ],
-  ["The Keeper Below", "Speak to the Last Keeper west of the lake shrine."],
   [
-    "The seventh toll",
-    "Defeat the Last Keeper. Return to Ilyra and choose the fate of the bell.",
+    "The Unrelieved",
+    "Free Edda, Fenn and Orris. Collect the glass at each watch post and bring all six pieces to Ilyra.",
   ],
-  ["The long way home", "Bring word to Sera at Moonveil Grove."],
   [
-    "The last ferry",
+    "A Song for Six Streets",
+    "Restore the bells by the queen in the order of her lullaby. Speak to the Last Keeper.",
+  ],
+  [
+    "The Seventh Sound",
+    "Defeat the Last Keeper and return to Ilyra. Decide who will ring the bells.",
+  ],
+  [
+    "A Hook by the Door",
+    "Bring the boatman's message to Sera at the overlook.",
+  ],
+  [
+    "The Six Bells",
     "The crossing is at peace. Explore the vale or seek out the dragon.",
   ],
 ];
+export const bells = [
+  [
+    "Tide",
+    0x69e8ff,
+    "Cross the water",
+    "A wet thumbprint on the oar. Torren counted forty children aboard.",
+  ],
+  [
+    "Hearth",
+    0xff985f,
+    "Warm the house",
+    "A little brass hook. Sera left the stove burning until dawn.",
+  ],
+  [
+    "Loom",
+    0xe8b5ff,
+    "Weave the sail",
+    "A torn hem. The weavers made a sail from the curtains of the inn.",
+  ],
+  [
+    "Orchard",
+    0x9cf598,
+    "Pick the fruit",
+    "An apple seed. Edda packed a winter's fruit for a crossing of half a mile.",
+  ],
+  [
+    "Beacon",
+    0xffed8d,
+    "Light the way",
+    "A blackened wick. Fenn kept the landing lit with the oil from his own supper.",
+  ],
+  [
+    "Crown",
+    0xff8bac,
+    "Lay the crown down",
+    "A sleeve with no hand inside it. Orris tied it to a pole to keep the boat moving.",
+  ],
+];
+export const melody = [1, 3, 2, 4, 0, 5];
+export const refrain = melody.map((i) => bells[i][2]).join(" · ");
+export const shrines = bells.map((_, i) => [
+  95 + Math.cos((i * Math.PI) / 3) * 3.15,
+  6.3 + Math.sin((i * Math.PI) / 3) * 2.8,
+]);
 export const storyCast = [
   ["sera", 178.35, -3.4],
   ["torren", 146, -12.3],
   ["ilyra", 98, 3.9],
   ["brin", 178.65, -53],
-  ["mira", 2, -195, "knight"],
-  ["patrol", -190, 2, "ranger"],
-  ["linn", 178, -36, "mage"],
-  ["patrol", 26, -115, "rogue"],
+  ["mira", 2, -195],
+  ["patrol", -190, 2],
+  ["linn", 178, -36],
+  ["patrol", 26, -115],
 ];
 export const glass = [
   [179, -10],
   [168, -16],
   [155, -15],
+  [138, -12],
+  [125, -5.5],
+  [112, -2.4],
 ];
 export const animals = [
   ["horse", 184, -38],
@@ -210,16 +269,16 @@ export const animals = [
   ["deer", 22, -131],
 ];
 export const foes = [
-  ["Edda • Bell tender", "skeleton-minion", 138, -12, 105],
-  ["Fenn • Lantern guard", "skeleton-warrior", 125, -5.5, 126],
-  ["Orris • Song keeper", "skeleton-mage", 112, -2.4, 155],
-  ["The Last Keeper", "skeleton-mage", 87, 9, 345],
+  ["Edda • Bell tender", "warden", 138, -12, 105],
+  ["Fenn • Lantern guard", "warden", 125, -5.5, 126],
+  ["Orris • Song keeper", "warden", 112, -2.4, 155],
+  ["The Last Keeper", "warden", 87, 9, 345],
   ["Vael, the wind eater", "dragon", 17.6, -129, 565],
-  ["Forgotten pilgrim", "skeleton-minion", 171, -14.8, 95],
-  ["Ash sentinel", "skeleton-warrior", 4, -179, 175],
-  ["Ash sentinel", "skeleton-warrior", -139, 109, 175],
-  ["Forgotten pilgrim", "skeleton-minion", 104, 3, 110],
-  ["Ash sentinel", "skeleton-warrior", 181, -26, 120],
+  ["Forgotten pilgrim", "warden", 171, -14.8, 95],
+  ["Ash sentinel", "warden", 4, -179, 175],
+  ["Ash sentinel", "warden", -139, 109, 175],
+  ["Forgotten pilgrim", "warden", 104, 3, 110],
+  ["Ash sentinel", "warden", 181, -26, 120],
 ];
 export const locationOf = (id) =>
   storyCast.find((a) => a[0] === id).slice(1, 3);

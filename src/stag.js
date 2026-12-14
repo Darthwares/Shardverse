@@ -74,6 +74,7 @@ export function actors(
       shadow.material.opacity = 0.91 - air * 0.66;
 
       const state = {
+        dt,
         t,
         phase,
         f,

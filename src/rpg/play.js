@@ -1,7 +1,7 @@
 import "./style.css";
 import * as T from "three";
 import { campaign, newHero, stats, dist } from "./adventure.js";
-import { classes, chapters, sets, slots } from "./library.js";
+import { classes, melody, chapters, sets, slots } from "./library.js";
 import { panels, glyph } from "./panels.js";
 import { realm } from "./realm.js";
 import { footing, METRES } from "../world.js";
@@ -26,8 +26,14 @@ function load() {
       Number.isFinite(state.xp) &&
       classes[state.job] &&
       chapters[state.stage]
-    )
+    ) {
+      // Old Ferry saves beyond the watch already turned in the glass.
+      if (state.tolls === undefined && state.stage >= 3) {
+        state.shards = [0, 1, 2, 3, 4, 5];
+        state.tolls = state.stage > 3 ? 6 : 0;
+      }
       return { ...newHero(), ...state };
+    }
   } catch {}
   return newHero();
 }
@@ -43,7 +49,16 @@ export function adventure({
   settings,
   face,
 }) {
-  const hero = load(),
+  // Local encounter rehearsals never read, replace or erase the player's save.
+  const rehearsal =
+    import.meta.env.DEV &&
+    new URLSearchParams(location.search).get("encounter");
+  const preset = {
+    bells: { stage: 3, shards: [0, 1, 2, 3, 4, 5], freed: [0, 1, 2], xp: 370 },
+    watch: { stage: 2, shards: [0, 1, 2], xp: 135 },
+  }[rehearsal];
+  if (preset) move(...(preset.stage === 3 ? [95, 6.3] : [142, -11]));
+  const hero = preset ? { ...newHero(), ...preset } : load(),
     game = campaign(hero, save, notify),
     c = game.combat;
   const field = realm(scene, game, $("labels"), interact, select);
@@ -53,7 +68,7 @@ export function adventure({
     save,
     apply,
     () => {
-      localStorage.removeItem(key);
+      if (!preset) localStorage.removeItem(key);
       location.replace(location.pathname);
     },
     move,
@@ -64,24 +79,49 @@ export function adventure({
   const actionButtons = [],
     dmg = [];
   let nearest,
-    spellTime = 0,
+    friendly,
     noticeTimer,
     dressed = "",
     chime = false,
     oldJob = -1;
   function save() {
+    if (preset) return;
     try {
       localStorage.setItem(key, JSON.stringify(hero));
     } catch {
       $("progress")?.replaceChildren("Browser storage is unavailable.");
     }
   }
-  function toast(text) {
+  function toast(text, ms = 2700) {
     $("notice").textContent = text;
     clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(() => ($("notice").textContent = ""), 2700);
+    noticeTimer = setTimeout(() => ($("notice").textContent = ""), ms);
   }
   function notify(ev) {
+    if (ev.type === "counter") {
+      audio.bell(5);
+      field.effects.burst(
+        p,
+        { kind: "stun", i: 4, target: ev.target },
+        0xffee88,
+      );
+      toast(ev.text);
+      return;
+    }
+    if (ev.type === "start") {
+      if (ev.target) face(Math.atan2(p.x - ev.target.x, p.z - ev.target.z));
+      actor.character.release = 0;
+      return;
+    }
+    if (ev.type === "song") {
+      melody.forEach((i, k) => audio.bell(i, 0.46 * k));
+      return;
+    }
+    if (ev.type === "bell") {
+      audio.bell(ev.i);
+      toast(ev.text, 5400);
+      return;
+    }
     if (ev.type === "dead") {
       dialogs.fallen();
       return;
@@ -95,7 +135,7 @@ export function adventure({
       return;
     }
     if (ev.type === "spell") {
-      spellTime = 0.62;
+      actor.character.release = 0.57;
       audio.effect(ev.i);
       if (ev.target !== p)
         face(Math.atan2(p.x - ev.target.x, p.z - ev.target.z));
@@ -126,6 +166,7 @@ export function adventure({
   function apply() {
     const signature = [
       hero.job,
+      hero.body,
       hero.skin,
       hero.hair,
       hero.eyes,
@@ -158,14 +199,21 @@ export function adventure({
         " base · " +
         cost +
         " focus · " +
-        cd +
-        "s" +
+        (job.castTimes[i] ? job.castTimes[i] + "s cast" : "Instant") +
+        (i || !job.castTimes[i] ? " · " + cd + "s cooldown" : "") +
         (r ? " · " + Math.round(r * METRES) + "m" : "") +
         "</small></div>";
       b.onclick = () => cast(i);
       actionButtons.push(b);
       $("actions").append(b);
     });
+    const hush = document.createElement("button");
+    hush.id = "hush";
+    hush.setAttribute("aria-label", "Hush · Interrupt (5)");
+    hush.innerHTML =
+      '<i><svg viewBox="0 0 48 48" fill="none" stroke="#ffeaad" stroke-width="2.2"><path d="M9 32Q15 29 15 21A9 9 0 0 1 33 21Q33 29 39 32Z M20 35Q24 42 28 35M24 7V12 M8 25Q6 18 11 13 M40 25Q42 18 37 13"/><path d="M7 41L41 7" stroke="#37152a" stroke-width="6"/><path d="M7 41L41 7" stroke="#fff" stroke-width="2.6"/></svg></i><span></span><kbd>5</kbd><em></em><div><b>Hush</b>Interrupt the target and restore 18 focus. Use during an enemy cast.<small>Instant · 10s cooldown · 40m</small></div>';
+    hush.onclick = () => game.hush(p);
+    $("actions").append(hush);
   }
   function select(m) {
     if (m.i === 3 && hero.stage === 3) {
@@ -176,15 +224,46 @@ export function adventure({
       toast("Move closer to select that target");
       return;
     }
+    c.auto = null;
+    friendly = null;
     c.target = m;
+  }
+  function click(e, right) {
+    audio.start();
+    if (!e) {
+      if (!right) {
+        game.interrupt();
+        c.target = friendly = null;
+      }
+      return;
+    }
+    if (e.enemy && game.live(e.enemy)) {
+      select(e.enemy);
+      if (right && c.target === e.enemy) {
+        if (dist(p, e) > classes[hero.job].spells[0][4])
+          return toast("Out of range · move closer");
+        p.mounted = false;
+        c.auto = c.target;
+        game.cast(0, p);
+      }
+    } else if (field.active(e) && !e.enemy?.fall) {
+      c.auto = c.target = null;
+      friendly = e.kind === "speaker" || !right ? e : null;
+      if (right) interact(e);
+    }
   }
   function interact(e) {
     if (!e || !field.active(e) || dist(e, p) > 5.1) {
       toast("Move within reach and press E");
       return;
     }
-    if (c.active) {
+    if (c.active || c.casting) {
       toast("Finish combat first");
+      return;
+    }
+    if (e.kind === "shrine") {
+      if (hero.tolls >= 6) audio.bell(e.id);
+      else game.strike(e.id);
       return;
     }
     if (e.kind === "glass") {
@@ -205,10 +284,10 @@ export function adventure({
     dialogs.conversation(e.kind === "foe" ? "keeper" : e.id, e.index);
   }
   function cast(i) {
-    game.cast(i, p);
+    if (game.cast(i, p) && c.target) friendly = null;
   }
   function character() {
-    if (c.active) toast("Finish combat before changing gear");
+    if (c.active || c.casting) toast("Finish combat before changing gear");
     else dialogs.character();
   }
   $("hero").onclick = $("character").onclick = character;
@@ -247,6 +326,16 @@ export function adventure({
       }
       if (ui.panel.open || e.ctrlKey || e.metaKey || e.altKey) return;
       const code = e.code;
+      if (code === "Escape" && (c.casting || c.target || friendly)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (c.casting) game.interrupt("Interrupted");
+        else {
+          game.interrupt();
+          c.target = friendly = null;
+        }
+        return;
+      }
       if (
         ![
           "Tab",
@@ -258,6 +347,7 @@ export function adventure({
           "Digit2",
           "Digit3",
           "Digit4",
+          "Digit5",
         ].includes(code)
       )
         return;
@@ -266,10 +356,12 @@ export function adventure({
       if (e.repeat) return;
       audio.start();
       if (code === "Tab") {
+        friendly = null;
         if (!game.target(p, e.shiftKey ? -1 : 1))
           toast("No hostile target nearby");
       } else if (code === "KeyN") dialogs.journal();
       else if (code === "KeyE") interact(nearest);
+      else if (code === "Digit5") game.hush(p);
       else if (code.startsWith("Digit")) cast(Number(code.at(-1)) - 1);
       else character();
     },
@@ -278,16 +370,24 @@ export function adventure({
   apply();
   function update(time, dt, climate) {
     game.tick(dt, p);
-    if (spellTime > 0) {
-      spellTime -= dt;
-      const pose = Math.sin((Math.PI * Math.max(0, spellTime)) / 0.62);
-      actor.character.bones.ShoulderR.rotation.x += pose * 1.68;
-      actor.character.bones.ShoulderL.rotation.x += pose * 1.06;
-      actor.character.bones.Spine.rotation.y += pose * 0.21;
+    actor.character.cast = !!c.casting;
+    const castBar = $("castBar");
+    castBar.hidden = !c.casting;
+    if (c.casting) {
+      const { i, duration, left, name } = c.casting;
+      const index = 4 + hero.job * 4 + i;
+      if (castBar.dataset.icon !== String(index)) {
+        castBar.dataset.icon = index;
+        castBar.innerHTML = glyph(index) + "<span></span><b></b><em></em>";
+      }
+      castBar.querySelector("span").style.width =
+        100 * (1 - left / duration) + "%";
+      label(castBar.querySelector("b"), name);
+      label(castBar.querySelector("em"), left.toFixed(1) + " s");
     }
     if (hero.ending === "ring" && climate.hour >= 18 && climate.hour < 19) {
       if (!chime) {
-        audio.effect(6);
+        notify({ type: "song" });
         chime = true;
       }
     } else chime = false;
@@ -342,12 +442,25 @@ export function adventure({
         $("interact"),
         "E   ✦   " +
           (nearest.kind === "glass"
-            ? "Gather bell glass"
-            : nearest.kind === "wild"
-              ? "Study " + nearest.id
-              : "Speak to " + nearest.name),
+            ? "Take " + nearest.name
+            : nearest.kind === "shrine"
+              ? "Ring " + nearest.name
+              : nearest.kind === "wild"
+                ? "Study " + nearest.id
+                : "Speak to " + nearest.name),
       );
-    $("target").hidden = !c.target;
+    if (friendly && (!field.active(friendly) || dist(p, friendly) > 32))
+      friendly = null;
+    $("target").hidden = !c.target && !friendly;
+    $("target").classList.toggle("friendly", !!friendly && !c.target);
+    if (friendly && !c.target) {
+      label($("target").querySelector("b"), friendly.name);
+      $("target").querySelector("span").style.width = "100%";
+      label(
+        $("target").querySelector("small"),
+        Math.round(dist(p, friendly) * METRES) + " m · Right-click to interact",
+      );
+    }
     if (c.target) {
       const m = c.target;
       label(
@@ -365,17 +478,31 @@ export function adventure({
                 ? "FIRE · MOVE  ·  "
                 : "MOVE  ·  ") +
               m.wind.toFixed(1) +
-              " s"
+              (c.hush > 0 ? " s" : " s · 5 Hush")
           : m.stun > 0
             ? "Stunned"
-            : Math.floor(dist(p, m) * METRES) + " m",
+            : (c.auto ? "Repeating · " : "") +
+              Math.floor(dist(p, m) * METRES) +
+              " m",
       );
     }
+    const hush = $("hush");
+    hush.classList.toggle(
+      "ready",
+      !c.hush && c.target?.wind > 0 && dist(p, c.target) <= 15,
+    );
+    hush.querySelector("span").style.height = c.hush * 10 + "%";
+    label(hush.querySelector("em"), c.hush > 0 ? c.hush.toFixed(1) : "");
     actionButtons.forEach((b, i) => {
       const spell = classes[hero.job].spells[i];
       const cd = Math.max(c.cool[i], c.global);
       b.querySelector("span").style.height = (100 * cd) / spell[3] + "%";
       label(b.querySelector("em"), cd > 0.01 ? cd.toFixed(1) : "");
+      b.classList.toggle("queued", c.queue?.i === i);
+      b.classList.toggle(
+        "tooFar",
+        !!c.target && !!spell[4] && dist(p, c.target) > spell[4],
+      );
       b.classList.toggle("dry", c.focus < spell[2]);
     });
     for (let i = dmg.length - 1; i >= 0; i--) {
@@ -397,5 +524,5 @@ export function adventure({
       d.node.style.opacity = 1 - d.age * d.age;
     }
   }
-  return { update, book: dialogs.book };
+  return { update, book: dialogs.book, pick: field.pick, click };
 }

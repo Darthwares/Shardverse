@@ -1,3 +1,4 @@
+import { mouseGesture } from "./rpg/mouse.js";
 import { rainSurfaces } from "./rain.js";
 import { ambience } from "./shards/ashenvale-ambience.js";
 import { shelterAt, passages, ring, northTrail } from "./crossings.js";
@@ -282,6 +283,8 @@ async function enter() {
       yaw = camYaw = p.angle = Math.atan2(p.x - x, p.z - z) - 0.13;
     },
   });
+  await loadStage(92, "Binding the Veilwarden");
+  await assets.rider.ready;
   await loadStage(97, "Lighting the lanterns");
   ui.panel.addEventListener("beforetoggle", () => {
     if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -330,47 +333,74 @@ async function enter() {
     drag = false;
     auto = cruise = false;
   });
-  canvas.onpointerdown = (e) => {
-    // Pointer lock prevents turns from stopping at a screen edge. Capture is the fallback.
-    canvas.setPointerCapture(e.pointerId);
-    if (e.pointerType === "mouse" && canvas.requestPointerLock) {
+  const gesture = mouseGesture();
+  function clearMouse() {
+    gesture.clear();
+    drag = both = false;
+  }
+  function lock() {
+    if (!document.pointerLockElement) {
       try {
-        canvas.requestPointerLock()?.catch(() => {});
+        canvas.requestPointerLock?.()?.catch(() => {});
       } catch {}
     }
-    drag = e.button === 2 ? 2 : 1;
-    if (drag === 2) {
-      orbit = false;
-      p.angle = yaw;
-      auto = false;
-    }
-  };
-  canvas.onlostpointercapture = () => {
-    if (!document.pointerLockElement) {
-      drag = false;
-      both = false;
-    }
-  };
-  document.addEventListener("pointerlockchange", () => {
-    document.body.classList.toggle("locked", !!document.pointerLockElement);
-    if (!document.pointerLockElement) both = drag = false;
-  });
-  addEventListener("mouseup", (e) => {
-    if (!first && !e.buttons && document.pointerLockElement === canvas)
-      document.exitPointerLock();
-  });
-  canvas.onmousedown = canvas.onmouseup = (e) => {
+  }
+  function buttons(e) {
     both = (e.buttons & 3) === 3;
     drag = e.buttons & 2 ? 2 : e.buttons & 1 ? 1 : false;
     if (both) {
-      auto = false;
+      auto = orbit = cruise = false;
       p.angle = yaw;
     }
-  };
-  canvas.oncontextmenu = (e) => e.preventDefault();
-  canvas.onmousemove = (e) => {
+  }
+  addEventListener("blur", clearMouse);
+  ui.panel.addEventListener("beforetoggle", clearMouse);
+  rpg.book.addEventListener("beforetoggle", clearMouse);
+  document.addEventListener("pointerlockchange", () => {
+    document.body.classList.toggle("locked", !!document.pointerLockElement);
+    if (!document.pointerLockElement) clearMouse();
+    else if (!first && !drag) document.exitPointerLock();
+  });
+  const onField = (e) => e.target === canvas || e.target.closest?.(".nametag");
+  addEventListener("contextmenu", (e) => {
+    if (onField(e) || drag) e.preventDefault();
+  });
+  addEventListener("mousedown", (e) => {
+    if (
+      (!onField(e) && !drag) ||
+      e.button === 1 ||
+      ui.panel.open ||
+      rpg.book.open
+    )
+      return;
+    e.preventDefault();
+    buttons(e);
+    if (gesture.down(e)) lock();
+  });
+  addEventListener("mouseup", (e) => {
+    if (!drag) return;
+    buttons(e);
+    const click = gesture.up(e);
+    const locked = document.pointerLockElement === canvas;
+    if (!first && !drag && locked) document.exitPointerLock();
+    if (click && !ui.panel.open && !rpg.book.open) {
+      const entity = locked
+        ? rpg.pick(innerWidth / 2, innerHeight / 2)
+        : rpg.pick(click.x, click.y, click.element);
+      rpg.click(entity, click.button === 2);
+      if (first && !locked && !rpg.book.open) lock();
+    }
+  });
+  addEventListener("mousemove", (e) => {
     const aiming = first && document.pointerLockElement === canvas;
-    if (!drag && !aiming) return;
+    if (!drag && !aiming) {
+      if (e.target === canvas)
+        canvas.style.cursor = rpg.pick(e.clientX, e.clientY) ? "pointer" : "";
+      return;
+    }
+    if (drag && !(e.buttons & 3)) clearMouse();
+    if (!aiming && !gesture.move(e)) return;
+    if (drag && !document.pointerLockElement) lock();
     yaw -= (e.movementX * 0.00355 * settings.sensitivity) / 100;
     orbit = drag === 1 && !aiming;
     if (drag === 2 || aiming) {
@@ -382,7 +412,7 @@ async function enter() {
       -1.49,
       1.49,
     );
-  };
+  });
   canvas.onwheel = (e) => {
     e.preventDefault();
     if (first) {
@@ -441,6 +471,7 @@ async function enter() {
       : cruise || both
         ? 1
         : held("KeyW", "ArrowUp") - 0.54 * held("KeyS", "ArrowDown");
+    p.running = !!(forward || side);
     const pace =
       (p.mounted ? MOUNT : RUN) * (held("ShiftLeft", "ShiftRight") ? 0.5 : 1);
     let moved = 0;

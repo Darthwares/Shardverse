@@ -259,6 +259,29 @@ export function sound(score, { height, road }, tracks = [], ambience) {
       narrator.src = src;
       narrator.play().catch(() => narrator.onended());
     },
+    bell(i, delay = 0) {
+      if (!ctx) return;
+      const f = [440, 220, 329.63, 261.63, 392, 523.25][i];
+      for (const [r, v, d] of [
+        [0.5, 0.04, 3.7],
+        [1, 0.1, 2.95],
+        [1.19, 0.033, 1.95],
+        [2.01, 0.032, 1.2],
+        [2.74, 0.019, 0.73],
+        [4.1, 0.011, 0.4],
+      ]) {
+        tone(
+          buses.effects,
+          ctx.currentTime + delay,
+          r * f,
+          v,
+          0.009,
+          d,
+          "sine",
+          i * 0.12 - 0.3,
+        );
+      }
+    },
     effect(i) {
       if (!ctx) return;
       const t = ctx.currentTime,
