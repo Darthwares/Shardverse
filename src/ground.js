@@ -1,3 +1,4 @@
+import { terrainIndices } from "./assets/detail.js";
 import { drift, contact, heading } from "./field.js";
 import { climate } from "./climate.js";
 import { strokes } from "./painted.js";
@@ -75,6 +76,8 @@ export function ground(scene, palette) {
     `,
     );
   };
+  const tiles = [],
+    levels = [1, 2, 4, 8].map((step) => terrainIndices(80, step));
   for (let i = -320; i < 320; i += 64)
     for (let j = -320; j < 320; j += 64) {
       const g = new T.PlaneGeometry(64, 64, 80, 80)
@@ -90,9 +93,20 @@ export function ground(scene, palette) {
       }
       g.setAttribute("paths", new T.Float32BufferAttribute(b, 2));
       g.computeVertexNormals();
+      tiles.push({ g, x: i + 32, z: j + 32 });
       mesh(scene, g, mat).castShadow = false;
     }
-  const time = { value: 0 };
+  const time = {
+    value: 0,
+    focus(p) {
+      for (const { g, x, z } of tiles) {
+        const d = (p.x - x) ** 2 + (p.z - z) ** 2;
+        g.setIndex(
+          levels[d < 96 ** 2 ? 0 : d < 168 ** 2 ? 1 : d < 282 ** 2 ? 2 : 3],
+        );
+      }
+    },
+  };
   const water = paint(0x32ebea, {
     roughness: 0.43,
     transparent: true,

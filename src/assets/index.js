@@ -1,3 +1,4 @@
+import { hearth } from "./hearth.js";
 import { chamberScore } from "./score.js";
 import { library } from "./library.js";
 import { woodland } from "./woodland.js";
@@ -12,6 +13,7 @@ export const core = {
   author: "Shardverse",
   usage: "Original assets for Shardverse shards",
   items: [
+    { id: "effects/hearth@1", title: "Ember hearth", create: hearth },
     {
       id: "music/chamber@1",
       title: "Six Bells • instrumental",

@@ -36,6 +36,12 @@ Press **L** to switch songs, seek or choose **Six Bells**, the six-minute instru
 
 [Open Asset Studio](https://darthwares.github.io/Shardverse/studio.html) to preview the rigs, buildings, forest, terrain and instrumental. The [contribution guide](CONTRIBUTING.md) walks through loading a pack, adding a prop and testing its preview.
 
+## Starlight Inn
+
+[Ride to the inn](https://darthwares.github.io/Shardverse/?view=inn) or [start by the hearth](https://darthwares.github.io/Shardverse/?view=hearth). Press **J** to save a PNG of the current view without the interface. Press **P** for frame timing and rendering counts. Add `&profile` to a view link for a fixed 1280 × 720 benchmark.
+
+[Ember hearth](https://darthwares.github.io/Shardverse/studio.html#effects/hearth@1) is a reusable flame, ember and coal effect. Add the returned root to a scene, then call its update function with elapsed seconds. Its return value controls the flicker of the nearest lodge light.
+
 ## Ride
 
 Use a desktop browser with WebGL 2, hardware acceleration, a keyboard, and a mouse. Press a key or click in the game to start audio. The first load generates the forest and the map.

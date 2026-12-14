@@ -1,3 +1,4 @@
+import { bake, scatterCells } from "./assets/detail.js";
 import { climate as c } from "./climate.js";
 import { horizon } from "./horizon.js";
 import * as T from "three";
@@ -116,6 +117,7 @@ export function sky(scene, objects, time) {
     const light = new T.PointLight(0xff9745, 38, 9, 1.7);
     if (i === 0) {
       light.castShadow = true;
+      light.shadow.autoUpdate = false;
       light.shadow.mapSize.set(512, 512);
       light.shadow.camera.near = 0.12;
       light.shadow.camera.far = 9;
@@ -188,6 +190,7 @@ export function sky(scene, objects, time) {
       part.castShadow = false;
     });
     lanterns.push({ g, p: bulb.getWorldPosition(v()) });
+    bake(g);
   }
   for (let i = 0; i < 32; i++) {
     const a = (-i * TAU) / 32 - 0.026,
@@ -226,19 +229,19 @@ export function sky(scene, objects, time) {
     }
     motes.push(cx, height(cx, cz) + r() * 3 + 0.6, cz);
   }
-  batch(
+  const capCells = scatterCells(
     scene,
-    new T.SphereGeometry(1, 8, 4, 0, TAU, 0, 1.78),
+    new T.SphereGeometry(1, 7, 3, 0, TAU, 0, 1.78),
     paint(0xffffff, { emissive: 0x244553 }),
     caps,
-    false,
+    176,
   );
-  batch(
+  const stemCells = scatterCells(
     scene,
     new T.CylinderGeometry(0.86, 1, 1, 5),
     paint(0xb7aafc),
     stems,
-    false,
+    87,
   );
   const spores = new T.BufferGeometry();
   spores.setAttribute(
@@ -333,6 +336,8 @@ export function sky(scene, objects, time) {
   }
   batch(scene, new T.PlaneGeometry(), shafts, rays, false);
   return (p) => {
+    capCells(p);
+    stemCells(p);
     vault.position.copy(p);
     const angle = ((c.hour - 6) * TAU) / 24;
     day.value = c.day;
@@ -389,6 +394,11 @@ export function sky(scene, objects, time) {
       item.g.visible = item.d < 32500;
     }
     lanterns.sort((a, b) => a.d - b.d);
+    const nearest = lanterns[0];
+    // Distant lanterns have stationary casters. Reuse their cube shadow
+    // until a new lantern takes over or the rider enters the pool of light.
+    lights[0].shadow.needsUpdate =
+      nearest.d < 13 ** 2 || !lights[0].position.equals(nearest.p);
     lights.forEach((l, i) => l.position.copy(lanterns[i].p));
   };
 }

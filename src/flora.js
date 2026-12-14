@@ -16,6 +16,7 @@ export function forest(scene, objects, assets) {
     random: r,
   } = assets.trees;
   const { geo: stone, mat: rock } = assets.rock;
+  const smallStone = new T.DodecahedronGeometry(1);
   const plantTile = assets.plants,
     chunks = [];
   const elder = [
@@ -140,7 +141,7 @@ export function forest(scene, objects, assets) {
           r(),
         ]);
       }
-      batch(root, stone, rock, stones);
+      const boulders = batch(root, stone, rock, stones);
       for (let k = 0; k < 2160; k++) {
         const x = i + r() * 40,
           z = j + r() * 40,
@@ -157,12 +158,20 @@ export function forest(scene, objects, assets) {
         }
       }
       plantTile(root, lush, i, j, herbs);
-      batch(lush, frond, fernMat, ferns, false);
+      const tile = chunks.at(-1);
+      tile.ferns = batch(lush, frond, fernMat, ferns, false);
+      tile.boulders = boulders;
+      tile.shrubs = root.children.filter(
+        (m) => m.isInstancedMesh && m.geometry.hasAttribute("species"),
+      );
     }
   return (x, z) => {
     for (const c of chunks) {
       const d = Math.hypot(c.x - x, c.z - z);
-      c.root.visible = true;
+      if (c.boulders) c.boulders.geometry = d < 121 ? stone : smallStone;
+      if (c.ferns) c.ferns.visible = d < 62;
+      for (const m of c.shrubs)
+        m.geometry.setDrawRange(0, d < 92 ? 30 : d < 184 ? 18 : 12);
       c.detail.visible = d < 166;
       c.far.visible = !c.detail.visible;
       // Include the tile half-diagonal and the third-person boom.

@@ -1,3 +1,4 @@
+import { scatterCells } from "./assets/detail.js";
 import * as T from "three";
 import {
   group,
@@ -244,8 +245,15 @@ export function landmarks(scene, objects) {
       new T.Color([0x88636f, 0x725661, 0xcd9f79, 0xc17f89][i % 4]),
     ]);
   }
-  batch(scene, new T.DodecahedronGeometry(1), paint(0xffffff), pebbles, false);
+  const pebbleCells = scatterCells(
+    scene,
+    new T.DodecahedronGeometry(1),
+    paint(0xffffff),
+    pebbles,
+    74,
+  );
   return (p, t) => {
+    pebbleCells(p);
     for (const gem of gems) {
       gem.rotation.y = 0.65 * t;
       gem.position.y = 6 + Math.sin(2 * t) * 0.31;

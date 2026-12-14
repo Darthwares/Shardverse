@@ -259,6 +259,19 @@ function previewFor(id) {
       result.front = true;
       result.center = 1.5;
       break;
+    case "effects/hearth@1": {
+      root.add(item.root);
+      const firelight = new T.PointLight(0xff843a, 6, 4);
+      firelight.position.set(0, 0.84, 0.66);
+      root.add(firelight);
+      result.tick = (t) => {
+        firelight.intensity = 7 * item.update(t);
+      };
+      result.front = true;
+      result.center = 0.79;
+      result.distance = 4.73;
+      break;
+    }
     case "buildings/timber@1": {
       const update = item();
       root.scale.setScalar(0.16);

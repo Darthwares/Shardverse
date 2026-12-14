@@ -13,6 +13,7 @@ import {
   leap,
   gravity,
   interior,
+  halls,
   location,
   follow,
   radius,
@@ -33,6 +34,8 @@ import { ground } from "./ground.js";
 import { forest } from "./flora.js";
 
 import { v } from "./art.js";
+const params = new URLSearchParams(window.location.search);
+const profile = params.has("profile");
 const canvas = document.querySelector("#world");
 const gl = new T.WebGLRenderer({
   canvas,
@@ -43,7 +46,17 @@ gl.shadowMap.enabled = true;
 gl.shadowMap.type = T.PCFShadowMap;
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(64, 1, 0.05, 1650);
+gl.info.autoReset = false;
 function resize() {
+  if (profile) {
+    gl.setPixelRatio(1);
+    gl.setSize(1280, 720, false);
+    canvas.style.width = "100vw";
+    canvas.style.height = "100vh";
+    camera.aspect = 16 / 9;
+    camera.updateProjectionMatrix();
+    return;
+  }
   gl.setPixelRatio(Math.min(1.6, devicePixelRatio, 2160 / innerWidth));
   gl.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
@@ -53,9 +66,10 @@ resize();
 addEventListener("resize", resize);
 const objects = new Obstacles(),
   assets = loadAshenvale(scene, objects),
-  time = ground(scene, assets.palette),
+  landscape = new T.Group(),
+  time = ground(landscape, assets.palette),
   lighting = sky(scene, objects, time),
-  trees = forest(scene, objects, assets),
+  trees = forest(landscape, objects, assets),
   buildings = assets.buildings(),
   weather = precipitation(scene),
   trail = traces(scene),
@@ -65,7 +79,14 @@ const objects = new Obstacles(),
     metres: METRES,
   }),
   ruins = landmarks(scene, objects),
-  details = wayside(scene, objects, assets.rock);
+  details = wayside(landscape, objects, assets.rock);
+scene.add(landscape);
+const doors = halls.map((h) => {
+  const m = new T.Matrix4().makeRotationY(h.angle).setPosition(h.x, h.y, h.z);
+  return new T.Box3(v(-2.65, -0.3, 7.55), v(2.65, 6.2, 8.55)).applyMatrix4(m);
+});
+const sight = new T.Frustum(),
+  viewMatrix = new T.Matrix4();
 
 const p = {
   mounted: true,
@@ -96,7 +117,20 @@ let yaw = 0.347,
   gait = 0,
   camHeight = height(p.x, p.z),
   last = 0;
-if (new URLSearchParams(window.location.search).get("view") === "mirrorwater") {
+if (params.get("view") === "inn" || params.get("view") === "hearth") {
+  const inside = params.get("view") === "hearth";
+  const hall = halls[0];
+  p.x = hall.x;
+  p.z = hall.z + (inside ? 1.7 : 18.5);
+  camHeight = height(p.x, p.z);
+  camYaw = yaw = p.angle = 0;
+  camPitch = pitch = inside ? 0.105 : -0.054;
+  if (inside) {
+    p.mounted = false;
+    perspective(true);
+    camPitch = pitch = -0.104;
+  }
+} else if (params.get("view") === "mirrorwater") {
   p.x = 97;
   p.z = 16 * Math.sin(p.x / 35);
   camHeight = height(p.x, p.z);
@@ -249,7 +283,10 @@ const held = (...codes) => Number(codes.some((k) => keys.has(k)));
 const stats = document.createElement("output");
 stats.style =
   "position:fixed;left:14px;top:144px;background:#0b1124c0;padding:6px 10px;font:13px monospace";
-stats.hidden = true;
+stats.hidden = !profile;
+let photo = false;
+const intervals = [];
+let previous = 0;
 document.body.append(stats);
 let cameraRange = zoom;
 let samples = 0,
@@ -257,12 +294,22 @@ let samples = 0,
   distance = 0;
 addEventListener("keydown", (e) => {
   if (e.code === "KeyP") stats.hidden = !stats.hidden;
+  if (e.code === "KeyJ" && !e.repeat && !ui.panel.open) photo = true;
 });
 function frame(ms) {
+  if (
+    !stats.hidden &&
+    previous &&
+    ms - previous < 500 &&
+    intervals.length < 150
+  )
+    intervals.push(ms - previous);
+  previous = ms;
   const dt = clamp((ms - last) / 1000, 0.001, 0.09);
   last = ms;
   if (ui.panel.open) {
     keys.clear();
+    previous = 0;
     last = ms;
     requestAnimationFrame(frame);
     return;
@@ -329,6 +376,7 @@ function frame(ms) {
   buildings(mount.root.position, time.value);
   ruins(mount.root.position, time.value);
   details(p, time.value);
+  time.focus(p);
   trees(p.x, p.z);
   lighting(mount.root.position);
   if (!drag && !orbit && (turn || forward || side))
@@ -412,6 +460,24 @@ function frame(ms) {
       " fps · " +
       ((distance * 1000) / (ms - stamp)).toFixed(1) +
       " m/s";
+    if (!stats.hidden && intervals.length) {
+      const sorted = intervals.slice().sort((a, b) => a - b);
+      const pct = (q) => sorted[Math.floor(sorted.length * q)].toFixed(1);
+      stats.textContent +=
+        " · " +
+        pct(0.5) +
+        "/" +
+        pct(0.95) +
+        " ms p50/p95 · " +
+        gl.info.render.calls +
+        " calls · " +
+        (gl.info.render.triangles / 1e6).toFixed(2) +
+        "M tris · " +
+        canvas.width +
+        "×" +
+        canvas.height;
+    }
+    intervals.length = 0;
     samples = 0;
     distance = 0;
     stamp = ms;
@@ -427,7 +493,40 @@ function frame(ms) {
     pace < (p.mounted ? MOUNT : RUN),
     cruise,
   );
+  // A closed wall fully occludes the landscape when the doorway is out of view.
+  landscape.visible = true;
+  if (
+    room &&
+    interior(camera.position.x, camera.position.z) === room &&
+    camera.position.y < room.y + 6.25
+  ) {
+    camera.updateMatrixWorld();
+    sight.setFromProjectionMatrix(
+      viewMatrix.multiplyMatrices(
+        camera.projectionMatrix,
+        camera.matrixWorldInverse,
+      ),
+    );
+    landscape.visible = sight.intersectsBox(doors[halls.indexOf(room)]);
+  }
+  gl.info.reset();
   gl.render(scene, camera);
+  if (photo) {
+    photo = false;
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download =
+        "Shardverse-" +
+        (room?.name ?? location(p.x, p.z)).replaceAll(" ", "-") +
+        "-" +
+        Date.now() +
+        ".png";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    });
+  }
   document.getElementById("loading")?.remove();
   requestAnimationFrame(frame);
 }

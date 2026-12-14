@@ -1,49 +1,70 @@
+import { bake } from "./assets/detail.js";
+import { lodgeArt } from "./assets/lodge-art.js";
+import { tracery } from "./assets/tracery.js";
+import { hearth } from "./assets/hearth.js";
 import * as T from "three";
 import { random } from "./math.js";
 import { mesh, paint, group, unlit, tube, glow, v, texture } from "./art.js";
 
 // The beam, wall and furniture positions also define the mount and camera colliders.
 export function lodges({ scene, objects, halls }, { seed = 823 } = {}) {
-  const timber = paint(0x542738),
-    gold = paint(0xe6a052, { metalness: 0.19 }),
-    plaster = paint(0xffcd87),
-    base = paint(0x655773),
-    dark = paint(0x28192f),
-    light = unlit(0xffca66);
-  const fires = [],
-    rooms = [];
-  const warm = new T.PointLight(0xff9e46, 108, 18, 1.76);
-  scene.add(warm);
-  const shingles = texture(512, (c, s, r) => {
-    for (let j = 0; j < 17; j++)
-      for (let i = -1; i <= 8; i++) {
-        const x = i * 64 + (j % 2) * 32,
-          y = (j - 1) * 32,
-          k = 115 + 55 * r();
-        c.fillStyle = "#332951";
-        c.fillRect(x, y, 64, 34);
-        const g = c.createLinearGradient(0, y, 0, y + 32);
-        g.addColorStop(0, "#645f84");
-        g.addColorStop(1, "rgb(" + k + "," + k + ",244)");
-        c.fillStyle = g;
-        c.fillRect(x + 1, y, 62, 30);
-      }
+  const art = lodgeArt();
+  const { timber, boards, plaster, base } = art;
+  const gold = paint(0xffc36a, {
+      metalness: 0.34,
+      roughness: 0.36,
+      emissive: 0x382012,
+    }),
+    dark = paint(0x1d1428),
+    light = unlit(0xffe6ab),
+    gem = unlit(0x6dffeb);
+  const { arc, lancet, wheel, portal, finial } = tracery({
+    ...art,
+    gold,
+    dark,
+    light,
+    gem,
   });
-  shingles.wrapS = shingles.wrapT = T.RepeatWrapping;
-  shingles.repeat.set(4, 2);
+  const rooms = [];
+  const warm = new T.PointLight(0xff8f40, 0, 12, 1.81);
+  scene.add(warm);
   halls.forEach((h, index) => {
     const r = random(seed + index),
       root = group(scene, h.x, h.y, h.z),
       inside = group(root);
     root.rotation.y = h.angle;
-    rooms.push({ root, inside });
-    const roof = paint(h.roof ?? [0x743ab8, 0x246985, 0xbc4253][index % 3], {
-      map: shingles,
-      side: T.DoubleSide,
-    });
-    const fabric = paint(h.fabric ?? [0x972745, 0x186792, 0xc25724][index % 3]);
-    const box = (parent, mat, x, y, z, w, a, b) =>
-      mesh(parent, new T.BoxGeometry(w, a, b), mat, x, y, z);
+    const roof = art.roof(h.roof ?? [0xb275ed, 0x45acc9, 0xc56362][index % 3]);
+    const dye = h.fabric ?? [0xad4265, 0x328298, 0xce6d3c][index % 3];
+    const fabric = art.carpet(dye),
+      banner = art.banner(dye);
+    function box(parent, mat, x, y, z, w, a, b) {
+      const geo = new T.BoxGeometry(w, a, b);
+      const { uv, position, normal } = geo.attributes;
+      const wood = mat === timber || mat === boards;
+      if (wood || mat === base || mat === plaster || mat === fabric) {
+        const shift = wood ? r() : 0;
+        for (let i = 0; i < uv.count; i++) {
+          const px = position.getX(i),
+            py = position.getY(i),
+            pz = position.getZ(i);
+          const side = normal.getX(i),
+            top = normal.getY(i);
+          let u = side ? pz : px,
+            v = top ? pz : py;
+          if (mat === fabric) uv.setXY(i, u / w + 0.5, v / 3.37 + 0.5);
+          else if (wood) {
+            if ((side ? b : w) > (top ? b : a)) [u, v] = [v, u];
+            uv.setXY(i, u * 0.56 + shift, v * 0.18 + shift);
+          } else
+            uv.setXY(
+              i,
+              (u + (side ? z : x)) * 0.275,
+              (v + (top ? z : y)) * 0.275,
+            );
+        }
+      }
+      return mesh(parent, geo, mat, x, y, z);
+    }
     function solid(x, z, r) {
       const p = root.localToWorld(v(x, 0, z));
       objects.add(p.x, p.z, r);
@@ -78,6 +99,11 @@ export function lodges({ scene, objects, halls }, { seed = 823 } = {}) {
             y + Math.pow((j - 4) / 4, 4) * 0.68,
             start + ((end - start) * j) / 8,
           );
+          surface.attributes.uv.setXY(
+            j * 9 + i,
+            ((end - start) * j) / 40,
+            -Math.abs(x) * 0.27,
+          );
         }
       surface.computeVertexNormals();
       mesh(root, surface, roof);
@@ -93,11 +119,14 @@ export function lodges({ scene, objects, halls }, { seed = 823 } = {}) {
             gold,
           );
         }
+        const side = z === start ? -1 : 1;
+        const top = bottom + rise * 1.04;
         tube(root, gold, [
-          [0, bottom + rise, z, 0.26],
-          [0, bottom + rise + 1.45, z + 0.4, 0.16],
-          [0, bottom + rise + 2.71, z + 0.9, 0.008],
+          [0, top + 0.31, z, 0.22],
+          [0, top + 1.06, z + 0.24 * side, 0.123],
+          [0, top + 1.38, z + 0.39 * side, 0.07],
         ]);
+        finial(root, 0, top + 1.81, z + 0.39 * side, width > 6 ? 1.12 : 0.66);
       }
       for (const sign of [-1, 1]) {
         const [x, y] = pts[0];
@@ -111,16 +140,7 @@ export function lodges({ scene, objects, halls }, { seed = 823 } = {}) {
     }
     box(root, base, 0, -1.03, 0, 14.6, 2.08, 16.6);
     for (let n = 0; n < 28; n++)
-      box(
-        inside,
-        paint(new T.Color(0x925237).multiplyScalar(0.63 + 0.42 * r())),
-        n * 0.5 - 6.75,
-        0.028,
-        0,
-        0.486,
-        0.079,
-        16,
-      );
+      box(inside, boards, n * 0.5 - 6.75, 0.028, 0, 0.486, 0.079, 16);
     box(root, plaster, 0, 3.44, -8, 14, 6.9, 0.46);
     for (let x = -7; x <= 7; x += 0.5) {
       solid(x, -8, 0.57);
@@ -138,21 +158,43 @@ export function lodges({ scene, objects, halls }, { seed = 823 } = {}) {
           box(root, gold, x, y, z, 1, 0.13, 0.69);
       }
       for (const z of [-6, -2, 2, 6]) {
-        box(root, dark, x, 3.85, z, 0.64, 3.43, 2.58);
-        for (const dz of [-0.52, 0.52])
-          for (const dy of [-0.66, 0.66])
-            box(root, light, x, 3.85 + dy, z + dz, 0.67, 1.16, 0.88);
+        lancet(root, 7.26 * sign, 2.02, z, (sign * Math.PI) / 2, 1.02);
+        lancet(inside, 6.72 * sign, 2.02, z, (-sign * Math.PI) / 2, 1.02);
       }
       for (const xx of [2.53, 6.88]) {
         box(root, timber, xx * sign, 3.52, 8, 0.78, 7, 0.94);
         for (const y of [0.54, 4.84, 6.13])
           box(root, gold, xx * sign, y, 8, 0.86, 0.17, 1);
       }
-      box(root, dark, sign * 4.68, 3.8, 8, 2.47, 2.89, 0.61);
-      for (const dx of [-0.48, 0.48])
-        for (const dy of [-0.57, 0.57])
-          box(root, light, sign * 4.68 + dx, 3.8 + dy, 8, 0.79, 0.99, 0.66);
-      beam([2.5 * sign, 3.68, 8.18], [0.54 * sign, 6.07, 8.18], 0.44);
+      lancet(root, sign * 4.68, 1.87, 8.27, 0, 1.07);
+      lancet(inside, sign * 4.68, 1.87, 7.72, Math.PI, 1.07);
+      box(root, base, sign * 4.73, 0.68, 8.04, 4.41, 1.35, 0.66);
+      box(root, timber, sign * 4.73, 1.44, 8.04, 4.56, 0.19, 0.8);
+      box(root, gold, sign * 4.73, 1.54, 8.04, 4.56, 0.044, 0.82);
+      // Paired corbels and pendant lanterns tucked under the eaves.
+      arc(
+        root,
+        gold,
+        [
+          [6.85 * sign, 3.37, 8.49, 0.04],
+          [7.23 * sign, 5.38, 8.57],
+          [8.53 * sign, 6.17, 8.67],
+          [9.1 * sign, 6.79, 8.76, 0.05],
+        ],
+        0.103,
+      );
+      for (const side of [-1, 1]) {
+        box(
+          root,
+          gold,
+          sign * 2.81 + side * 0.232,
+          2.76,
+          8.96,
+          0.064,
+          0.69,
+          0.07,
+        );
+      }
       beam([6.7 * sign, 5, 8.51], [8.94 * sign, 7.63, 8.51], 0.43);
       for (const z of [-6, 0, 6]) {
         beam(
@@ -181,19 +223,64 @@ export function lodges({ scene, objects, halls }, { seed = 823 } = {}) {
         for (const dz of [-1.23, 0, 1.23]) {
           solid(tx, z + dz, 1.34);
           box(inside, timber, tx, 0.45, z + dz, 0.94, 0.78, 0.19);
-          box(inside, gold, tx, 1.05, z + dz, 0.27, 0.31, 0.27);
+          const cx = tx + 0.16 * Math.sin(dz * 3 + sign);
+          mesh(
+            inside,
+            new T.CylinderGeometry(0.19, 0.13, 0.11, 12),
+            gold,
+            cx,
+            0.986,
+            z + dz,
+          );
+          mesh(
+            inside,
+            new T.CylinderGeometry(0.09, 0.09, 0.37, 10),
+            plaster,
+            cx,
+            1.19,
+            z + dz,
+          );
+          mesh(
+            inside,
+            new T.OctahedronGeometry(0.061),
+            light,
+            cx,
+            1.46,
+            z + dz,
+          ).scale.y = 1.86;
+          mesh(
+            inside,
+            new T.CylinderGeometry(0.168, 0.112, 0.213, 12),
+            dark,
+            tx - 0.42 * sign,
+            1.04,
+            z + dz + 0.28,
+          );
         }
         box(inside, timber, tx - sign * 1.09, 0.38, z, 0.43, 0.65, 3.44);
       }
-      box(inside, fabric, sign * 3.76, 3.89, -7.62, 1.81, 4.25, 0.09);
-      mesh(
-        inside,
-        new T.OctahedronGeometry(0.58),
-        gold,
-        sign * 3.76,
-        4,
-        -7.5,
-      ).scale.y = 1.88;
+      box(inside, banner, sign * 3.91, 3.8, -7.58, 2.21, 4.97, 0.095);
+      box(inside, gold, sign * 3.91, 6.31, -7.55, 2.72, 0.103, 0.13);
+      for (const side of [-1, 1]) {
+        box(
+          inside,
+          gold,
+          sign * 3.91 + side * 0.96,
+          3.8,
+          -7.516,
+          0.036,
+          4.96,
+          0.026,
+        );
+        mesh(
+          inside,
+          new T.OctahedronGeometry(0.102),
+          gold,
+          sign * 3.91 + side * 0.96,
+          1.26,
+          -7.49,
+        ).scale.y = 2.4;
+      }
     }
     box(root, plaster, 0, 6.25, 8, 5, 0.98, 0.45);
     box(root, timber, 0, 6.75, 0, 15, 0.49, 17.2);
@@ -224,25 +311,9 @@ export function lodges({ scene, objects, halls }, { seed = 823 } = {}) {
     for (const z of [8.29, -8.29]) {
       for (const sign of [-1, 1])
         beam([6.8 * sign, 6.84, z], [0, 13.7, z], 0.48);
-      mesh(
-        root,
-        new T.CylinderGeometry(1.56, 1.56, 0.48, 24),
-        gold,
-        0,
-        9.17,
-        z,
-      ).rotation.x = Math.PI / 2;
-      mesh(
-        root,
-        new T.CylinderGeometry(1.33, 1.33, 0.53, 24),
-        light,
-        0,
-        9.17,
-        z,
-      ).rotation.x = Math.PI / 2;
-      for (const a of [-0.83, 0.83])
-        beam([a, 8.16, z + 0.32], [-a, 10.19, z + 0.32], 0.13);
+      wheel(root, z, Math.sign(z));
     }
+    portal(root);
     gable(10, -9.75, 9.75, 6.05, 8.6);
     gable(4.56, 6, 11.54, 4.91, 2.28);
     box(inside, fabric, 0, 0.085, 1.22, 3.71, 0.03, 13.48);
@@ -250,21 +321,61 @@ export function lodges({ scene, objects, halls }, { seed = 823 } = {}) {
       box(inside, gold, 1.65 * sign, 0.106, 1.22, 0.078, 0.024, 13.4);
     box(root, base, 0, 7.77, -6.82, 3.07, 15.7, 1.84);
     box(root, timber, 0, 15.55, -6.82, 3.47, 0.36, 2.35);
-    box(inside, dark, 0, 1.27, -5.84, 2.36, 2.51, 0.29);
-    box(inside, base, 0, 2.68, -5.87, 3.7, 0.37, 1.32);
-    for (let i = -2; i <= 2; i++) {
-      const m = mesh(
+    // Recessed firebox, dark iron lining, dressed voussoirs and gilded mantel.
+    box(inside, dark, 0, 1.29, -5.84, 2.82, 2.57, 0.31);
+    box(inside, base, 0, 0.133, -5.59, 3.9, 0.255, 1.53);
+    box(inside, base, 0, 2.84, -5.78, 4.05, 0.39, 1.36);
+    box(inside, timber, 0, 3.11, -5.74, 4.34, 0.19, 1.44);
+    box(inside, gold, 0, 3.21, -5.74, 4.22, 0.045, 1.47);
+    for (const d of [-1, 1]) {
+      box(inside, base, 1.46 * d, 1.3, -5.73, 0.63, 2.47, 0.91);
+      box(inside, timber, 1.38 * d, 4.83, -5.85, 0.24, 3.27, 0.23);
+      arc(
         inside,
-        new T.OctahedronGeometry(0.48),
-        unlit(i % 2 ? 0xff692a : 0xffb039),
-        i * 0.36,
-        0.66,
-        -5.55,
+        gold,
+        [
+          [0, 3.37, -5.81, 0.1],
+          [1 * d, 4.35, -5.81],
+          [0.94 * d, 5.32, -5.81],
+          [0, 6.23, -5.81, 0.08],
+        ],
+        0.061,
       );
-      fires.push(m);
-      solid(i * 0.52, -6.1, 1.29);
+      for (const y of [0.37, 1.68, 2.54])
+        box(inside, gold, 1.46 * d, y, -5.7, 0.71, 0.093, 0.96);
+      for (let j = 0; j < 3; j++) {
+        const height = 0.23 + r() * 0.36,
+          x = d * (1.24 + 0.24 * j);
+        box(inside, plaster, x, 3.22 + height / 2, -5.34, 0.14, height, 0.14);
+        mesh(
+          inside,
+          new T.OctahedronGeometry(0.057),
+          light,
+          x,
+          3.32 + height,
+          -5.34,
+        ).scale.y = 1.93;
+      }
     }
-    glow(inside, 0xff8735, 0, 1.13, -5.13, 4.62);
+    finial(inside, 0, 4.81, -5.59, 0.91);
+    for (let j = -4; j <= 4; j++) {
+      const a = j * 0.31;
+      box(
+        inside,
+        base,
+        1.36 * Math.sin(a),
+        1.59 + 0.81 * Math.cos(a),
+        -5.56,
+        0.46,
+        0.54,
+        0.69,
+      ).rotation.z = -a;
+    }
+    for (let i = -2; i <= 2; i++) solid(i * 0.52, -6.1, 1.29);
+    for (const z of [-5.6, 0, 5.6]) {
+      box(inside, timber, 0, 6.35, z, 13.97, 0.39, 0.42);
+      box(inside, gold, 0, 6.13, z, 13.97, 0.056, 0.45);
+    }
     mesh(
       inside,
       new T.TorusGeometry(1.52, 0.091, 6, 24),
@@ -278,21 +389,32 @@ export function lodges({ scene, objects, halls }, { seed = 823 } = {}) {
         z = 1.52 * Math.sin(i * 0.7854);
       beam([x, 4.4, z], [0, 6.49, 0], 0.052, timber, inside);
       box(inside, light, x, 4.61, z, 0.17, 0.48, 0.17);
+      mesh(inside, new T.OctahedronGeometry(0.093), light, x, 4.96, z).scale.y =
+        1.7;
+      box(inside, gold, x, 4.27, z, 0.25, 0.1, 0.25);
     }
+    inside.removeFromParent();
+    bake(root);
+    bake(inside);
+    root.add(inside);
+    const fire = hearth({}, { seed: seed + index });
+    inside.add(fire.root);
+    fire.root.position.set(0, 0.254, -5.32);
+    rooms.push({ root, inside, fire });
   });
+  const local = v();
   return (p, t) => {
     let nearest = Infinity;
-    for (const { root, inside } of rooms) {
+    for (const { root, inside, fire } of rooms) {
       const d = root.position.distanceTo(p);
-      inside.visible = d < 58;
-      if (d < nearest) {
-        nearest = d;
-        warm.position.copy(root.localToWorld(v(0, 3.14, -1.3)));
-      }
+      inside.visible = d < 69;
+      if (!inside.visible || d >= nearest) continue;
+      nearest = d;
+      const size = root.getWorldScale(local).x;
+      warm.position.copy(root.localToWorld(local.set(0, 1.63, -4.18)));
+      warm.distance = 13 * size;
+      warm.intensity = 29 * fire.update(t) * size ** 1.81;
     }
-    warm.intensity = 97 + Math.sin(t * 12) * 8;
-    fires.forEach(
-      (m, i) => (m.scale.y = 1.4 + 0.54 * Math.sin(t * 10 + i * 3)),
-    );
+    if (nearest === Infinity) warm.intensity = 0;
   };
 }
