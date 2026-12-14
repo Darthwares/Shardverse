@@ -1,3 +1,4 @@
+import { scatterCells } from "./assets/detail.js";
 import { passages } from "./crossings.js";
 import * as T from "three";
 import { air } from "./field.js";
@@ -171,11 +172,11 @@ export function wayside(scene, objects, rock) {
       ]);
     }
   }
-  batch(scene, geo, mat, stones);
+  const stoneCells = scatterCells(scene, geo, mat, stones, 105, true);
   batch(scene, new T.CylinderGeometry(0.76, 1, 1, 8), timber, poles);
   batch(scene, new T.CylinderGeometry(1, 1, 1, 10), bronze, bands);
   batch(scene, shard, paint(0xffffff, { emissive: 0x272139 }), spires);
-  batch(scene, shard, paint(0xffffff), leaves, false);
+  const leafCells = scatterCells(scene, shard, paint(0xffffff), leaves, 56);
   const flags = batch(scene, cloth, pennant, ribbons, false);
 
   // The Drowned Road: pairs of bronze rings trace a lost crossing below the
@@ -225,6 +226,8 @@ export function wayside(scene, objects, rock) {
 
   const temp = new T.Object3D();
   return (p, t) => {
+    stoneCells(p);
+    leafCells(p);
     const strength = air.value.length(),
       angle = Math.atan2(-air.value.y, air.value.x);
     const a = cloth.attributes.position;

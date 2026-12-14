@@ -335,7 +335,7 @@ export function sky(scene, objects, time) {
       ]);
   }
   batch(scene, new T.PlaneGeometry(), shafts, rays, false);
-  return (p) => {
+  return (p, lite = false) => {
     capCells(p);
     stemCells(p);
     vault.position.copy(p);
@@ -398,7 +398,8 @@ export function sky(scene, objects, time) {
     // Distant lanterns have stationary casters. Reuse their cube shadow
     // until a new lantern takes over or the rider enters the pool of light.
     lights[0].shadow.needsUpdate =
-      nearest.d < 13 ** 2 || !lights[0].position.equals(nearest.p);
+      nearest.d < (lite ? 6.2 : 13) ** 2 ||
+      !lights[0].position.equals(nearest.p);
     lights.forEach((l, i) => l.position.copy(lanterns[i].p));
   };
 }

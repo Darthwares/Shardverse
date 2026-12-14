@@ -8,10 +8,12 @@
     "dev": "vite",
     "build": "vite build --base=./",
     "preview": "vite preview",
+    "story": "node scripts/story.js",
     "test": "node --test"
   },
   "dependencies": {
     "@fontsource/cinzel": "^5.2.0",
+    "inkjs": "^2.4.0",
     "three": "^0.180.0"
   },
   "devDependencies": {

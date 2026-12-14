@@ -208,6 +208,13 @@ function previewFor(id) {
     };
   const { item } = assets.load({ item: id }, context);
   const result = { root, center: 1.18, distance: 7.5 };
+  if (id.startsWith("visitors/")) {
+    root.add(item.root);
+    root.scale.setScalar(2.4 / item.height);
+    result.distance = /bat|dragon|bird|koi/.test(id) ? 15 : 7;
+    result.tick = (_, dt) => item.tick(dt, true);
+    return result;
+  }
   switch (id) {
     case "forest/elders@1": {
       const [wood, leaves] = item.types[0];

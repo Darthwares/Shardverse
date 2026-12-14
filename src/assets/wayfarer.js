@@ -1,3 +1,4 @@
+import { regalia } from "./regalia.js";
 import * as T from "three";
 import {
   mesh,
@@ -160,7 +161,7 @@ export function wayfarer(_context, { tunic = 0x153c60, trim = 0xf2a956 } = {}) {
     3,
     0.036,
   );
-  oval(chest, gilt, 0, 0.153, 0, 0.244, 0.063, 0.207);
+  oval(chest, gilt, 0, 0.125, 0, 0.203, 0.043, 0.177);
   const embroidery = texture(512, (c, s) => {
     c.fillStyle = "#0d4267";
     c.fillRect(0, 0, s, s);
@@ -213,6 +214,16 @@ export function wayfarer(_context, { tunic = 0x153c60, trim = 0xf2a956 } = {}) {
   const anchor = new T.Vector3();
   return {
     ...bind(),
+    dress: regalia({
+      hood,
+      chest,
+      arms,
+      boots,
+      cloak,
+      cape,
+      oldFace: face,
+      hips,
+    }),
     update(state) {
       const {
         t,

@@ -116,6 +116,26 @@ export function hud(audio, reset, travel, lament) {
     panel = $("panel");
   let current,
     frames = 0;
+  function questPin(ctx, x, z) {
+    const goal = current?.goal;
+    if (!goal) return;
+    const dx = goal[0] - x,
+      dz = goal[1] - z;
+    const scale =
+      x === 0 && z === 0
+        ? 1.5
+        : Math.min(318 / 176, 136 / (Math.hypot(dx, dz) || 1));
+    const start = x === 0 && z === 0 ? 480 : 159;
+    ctx.save();
+    ctx.translate(start + dx * scale, start + dz * scale);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = "#ffda71";
+    ctx.strokeStyle = "#311835";
+    ctx.lineWidth = 3;
+    ctx.fillRect(-8, -8, 16, 16);
+    ctx.strokeRect(-8, -8, 16, 16);
+    ctx.restore();
+  }
   function atlas(p) {
     const c = $("atlas").getContext("2d");
     c.drawImage(map, 0, 0);
@@ -139,6 +159,7 @@ export function hud(audio, reset, travel, lament) {
       c.fillText(name, 480 + 1.5 * x, 480 + 1.5 * z);
     }
     c.restore();
+    questPin(c, 0, 0);
     marker(c, 480 + p.x * 1.5, 480 + p.z * 1.5, p.angle);
   }
   const clock = () =>
@@ -284,6 +305,18 @@ export function hud(audio, reset, travel, lament) {
   $("climate").onclick = () => open(false, true);
   $("mini").onclick = () => open(true);
   $("settings").onclick = () => open(false);
+  $("backToWorld").onclick = () => panel.close();
+  const optionTabs = document.querySelectorAll("#optionsTabs button");
+  const panes = document.querySelectorAll(".settingsPane");
+  optionTabs.forEach(
+    (tab, i) =>
+      (tab.onclick = () => {
+        panes.forEach((pane, k) => {
+          pane.hidden = k !== i;
+          optionTabs[k].setAttribute("aria-pressed", k === i);
+        });
+      }),
+  );
   document.querySelector(".close").onclick = () => panel.close();
   $("return").onclick = () => {
     reset();
@@ -303,8 +336,19 @@ export function hud(audio, reset, travel, lament) {
       audio.toggle() ? "M16 9l6 6m0-6-6 6" : "M16 8q4 4 0 8m3-11q7 7 0 14",
     );
   };
-  for (const id of ["music", "forest", "rain", "steps"])
-    $(id).oninput = (e) => audio.volume(id, e.target.value / 100);
+  for (const id of ["music", "forest", "rain", "steps", "voice", "effects"]) {
+    const key = "shardverse.volume." + id;
+    try {
+      $(id).value = localStorage.getItem(key) ?? $(id).value;
+    } catch {}
+    audio.volume(id, Number($(id).value) / 100);
+    $(id).oninput = () => {
+      audio.volume(id, Number($(id).value) / 100);
+      try {
+        localStorage.setItem(key, $(id).value);
+      } catch {}
+    };
+  }
   addEventListener("pointerdown", audio.start);
   addEventListener("click", audio.start);
   addEventListener("keydown", (e) => {
@@ -347,6 +391,7 @@ export function hud(audio, reset, travel, lament) {
       shade.addColorStop(1, "#08092dcc");
       radar.fillStyle = shade;
       radar.fillRect(0, 0, 318, 318);
+      questPin(radar, p.x, p.z);
       marker(radar, 159, 159, p.angle);
       $("region").textContent = region;
       $("traveler").textContent = p.mounted ? "Moonstag" : "Wayfarer";

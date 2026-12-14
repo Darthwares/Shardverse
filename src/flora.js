@@ -223,17 +223,35 @@ export function forest(scene, objects, assets, surfaces) {
         (m) => m.isInstancedMesh && m.geometry.hasAttribute("species"),
       );
     }
-  const update = (x, z) => {
+  let lastX = Infinity,
+    lastZ = Infinity,
+    lastLite;
+  const update = (x, z, lite = false) => {
+    if (lite === lastLite && Math.abs(x - lastX) + Math.abs(z - lastZ) < 1.5)
+      return;
+    lastX = x;
+    lastZ = z;
+    lastLite = lite;
     for (const c of chunks) {
       const d = Math.hypot(c.x - x, c.z - z);
-      if (c.boulders) c.boulders.geometry = d < 121 ? stone : smallStone;
-      if (c.ferns) c.ferns.visible = d < 62;
+      if (c.boulders) {
+        c.boulders.geometry = d < (lite ? 57 : 121) ? stone : smallStone;
+        c.boulders.visible = !lite || d < 231;
+      }
+      // Keep all tree silhouettes out to the horizon. Reduce fine
+      // shoreline detail and small ground cover at a distance.
+      for (const m of c.root.children)
+        if (m.isInstancedMesh && m !== c.boulders) m.visible = !lite || d < 185;
+      if (c.ferns) c.ferns.visible = d < (lite ? 38 : 62);
       for (const m of c.shrubs)
-        m.geometry.setDrawRange(0, d < 92 ? 30 : d < 184 ? 18 : 12);
-      c.detail.visible = d < 166;
+        m.geometry.setDrawRange(
+          0,
+          d < (lite ? 60 : 92) ? 30 : d < (lite ? 110 : 184) ? 18 : 12,
+        );
+      c.detail.visible = d < (lite ? 82 : 166);
       c.far.visible = !c.detail.visible;
       // Include the tile half-diagonal and the third-person boom.
-      c.lush.visible = d < detailRange + 40;
+      c.lush.visible = d < (lite ? 70 : detailRange + 40);
     }
   };
   const ray = new T.Raycaster();

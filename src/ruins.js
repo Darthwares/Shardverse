@@ -1,4 +1,4 @@
-import { scatterCells } from "./assets/detail.js";
+import { bake, scatterCells } from "./assets/detail.js";
 import * as T from "three";
 import {
   group,
@@ -46,6 +46,7 @@ export function landmarks(scene, objects) {
       );
     const p = g.getWorldPosition(new T.Vector3());
     objects.add(p.x, p.z, 1.85);
+    bake(g);
   }
   // Two spires curl around the suspended moon at the eastern pass.
   const gate = group(scene, 159, height(159, -75) - 1.45, -75);

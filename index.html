@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="preload" href="./art/mirrorwater.webp" as="image" />
     <title>Shardverse • Ashenvale</title>
     <script>
       // Local HTML files cannot load the game's ES modules directly.
@@ -20,11 +21,23 @@
       canvas {
         display: block;
       }
+      #loading {
+        position: fixed;
+        inset: 0;
+        background: #100d24 url("/art/mirrorwater.webp") center/cover;
+        z-index: 20;
+      }
     </style>
   </head>
   <body>
     <canvas id="world"></canvas>
-    <div id="loading">Entering Ashenvale…</div>
+    <div id="loading" role="status">
+      <div>
+        <small>SHARDVERSE &nbsp; ✦ &nbsp; CHAPTER I</small
+        ><strong>The Last Ferry</strong><progress max="100" value="8"></progress
+        ><span id="loadMessage">Opening Ashenvale…</span>
+      </div>
+    </div>
     <script>
       function startupFailure(message) {
         const loading = document.getElementById("loading");
@@ -43,7 +56,7 @@
         });
         function failed(event) {
           const loading = document.getElementById("loading");
-          if (!loading || loading.hasAttribute("role")) return;
+          if (!loading || loading.getAttribute("role") === "alert") return;
           if (
             event instanceof ErrorEvent ||
             event.target instanceof HTMLScriptElement
@@ -152,7 +165,40 @@
           </svg>
         </button>
       </nav>
+      <div id="labels"></div>
+      <div id="adventure">
+        <button id="hero" title="Character and equipment (K)">
+          <i class="glyph"></i>
+          <div>
+            <b></b>
+            <div class="meter"><span></span><em></em></div>
+            <div class="meter energy"><span></span><em></em></div>
+            <div class="meter xp"><span></span></div>
+          </div>
+        </button>
+        <button id="questLog" title="Journal (N)">
+          <small>◆ &nbsp;THE LAST FERRY</small><strong></strong><span></span>
+        </button>
+        <div id="target" hidden>
+          <b></b>
+          <div class="meter"><span></span></div>
+          <small></small>
+        </div>
+        <div id="promptbar">
+          <output id="notice" aria-live="polite"></output
+          ><button id="interact" hidden></button>
+        </div>
+        <div id="actions"></div>
+        <div id="shortcuts">
+          <button id="character">K &nbsp; Character</button> ·
+          <button id="journal">N &nbsp; Journal</button> · Tab &nbsp; Target
+        </div>
+      </div>
     </main>
+    <dialog id="book">
+      <button id="leaveBook" aria-label="Close">×</button>
+      <div id="pages"></div>
+    </dialog>
     <dialog id="panel">
       <button class="close" aria-label="Close">×</button>
       <section id="mapview">
@@ -216,35 +262,84 @@
         <button id="continueRide">Return to the trail</button>
       </section>
       <section id="options">
-        <h1>Controls & sound</h1>
-        <label>Music<input type="range" value="78" id="music" /></label>
-        <label
-          >Forest, water & fire<input type="range" value="50" id="forest"
-        /></label>
-        <label>Rain<input type="range" value="42" id="rain" /></label>
-        <label
-          >Steps & hooves<input type="range" value="50" id="steps"
-        /></label>
-        <p>Forward / back <kbd>W S</kbd></p>
-        <p>Strafe <kbd>A D</kbd></p>
-        <p>Turn <kbd>← →</kbd></p>
-        <p>Mount / dismount <kbd>X</kbd></p>
-        <p>Auto ride / run <kbd>Q</kbd></p>
-        <p>Jump <kbd>Space</kbd></p>
-        <p>Soundtrack <kbd>L</kbd></p>
-        <p>Save photo without HUD <kbd>J</kbd></p>
-        <p>Sky & seasons <kbd>T</kbd></p>
-        <p>Half speed <kbd>Hold Shift</kbd></p>
-        <p>Follow the main loop <kbd>R</kbd></p>
-        <p>First / third person <kbd>B</kbd></p>
-        <p>Recenter camera <kbd>C</kbd></p>
-        <p>Look around <kbd>Drag</kbd></p>
-        <p>Steer <kbd>Right drag</kbd></p>
-        <p>Forward <kbd>Both mouse buttons</kbd></p>
-        <p>Zoom <kbd>Scroll</kbd></p>
-        <p>Map / hide interface <kbd>M / H</kbd></p>
-        <p>Return to the grove <kbd>Home</kbd></p>
-        <button id="return">Return to grove</button>
+        <h1>Settings</h1>
+        <div id="optionsTabs">
+          <button aria-pressed="true">Display</button
+          ><button aria-pressed="false">Audio</button
+          ><button aria-pressed="false">Controls</button>
+        </div>
+        <div class="settingsPane">
+          <label
+            >Graphics<select id="quality">
+              <option value="auto">Adaptive</option>
+              <option value="low">Performance</option>
+              <option value="high">High</option>
+            </select></label
+          >
+          <label
+            >Look sensitivity<input
+              type="range"
+              id="sensitivity"
+              min="20"
+              max="180"
+              value="100"
+          /></label>
+          <label
+            >Show nameplates<input type="checkbox" id="plates" checked
+          /></label>
+          <label
+            >Combat text<input type="checkbox" id="numbers" checked
+          /></label>
+          <p class="subtle">
+            Adaptive adjusts resolution and forest detail to suit the frame
+            rate. High keeps the most detail. Press P in the world to check
+            performance.
+          </p>
+        </div>
+        <div class="settingsPane" hidden>
+          <label>Dialogue<input type="range" id="voice" value="83" /></label>
+          <label
+            >Spell sounds<input type="range" id="effects" value="57"
+          /></label>
+          <label>Music<input type="range" value="78" id="music" /></label>
+          <label
+            >Forest, water & fire<input type="range" value="50" id="forest"
+          /></label>
+          <label>Rain<input type="range" value="42" id="rain" /></label>
+          <label
+            >Steps & hooves<input type="range" value="50" id="steps"
+          /></label>
+        </div>
+        <div class="settingsPane" hidden>
+          <p>Character &amp; gear <kbd>K</kbd></p>
+          <p>Quest journal <kbd>N</kbd></p>
+          <p>Speak / gather / study <kbd>E</kbd></p>
+          <p>Cycle targets <kbd>Tab</kbd></p>
+          <p>Cast spells <kbd>1 – 4</kbd></p>
+          <p>Forward / back <kbd>W S</kbd></p>
+          <p>Strafe <kbd>A D</kbd></p>
+          <p>Turn <kbd>← →</kbd></p>
+          <p>Mount / dismount <kbd>X</kbd></p>
+          <p>Auto ride / run <kbd>Q</kbd></p>
+          <p>Jump <kbd>Space</kbd></p>
+          <p>Soundtrack <kbd>L</kbd></p>
+          <p>Save photo without HUD <kbd>J</kbd></p>
+          <p>Sky & seasons <kbd>T</kbd></p>
+          <p>Half speed <kbd>Hold Shift</kbd></p>
+          <p>Follow the main loop <kbd>R</kbd></p>
+          <p>First / third person <kbd>B</kbd></p>
+          <p>Recenter camera <kbd>C</kbd></p>
+          <p>Look around <kbd>Drag</kbd></p>
+          <p>Steer <kbd>Right drag</kbd></p>
+          <p>Forward <kbd>Both mouse buttons</kbd></p>
+          <p>Zoom <kbd>Scroll</kbd></p>
+          <p>Map / hide interface <kbd>M / H</kbd></p>
+          <p>Return to the grove <kbd>Home</kbd></p>
+        </div>
+        <div id="settingsFoot">
+          <button id="return">Return to grove</button
+          ><button id="backToWorld">Resume</button>
+        </div>
       </section>
     </dialog>
     <script type="module" src="/src/main.js"></script>

@@ -1,6 +1,8 @@
 import { soundscape } from "./assets/ambience.js";
 import { playlist } from "./assets/playlist.js";
 export function sound(score, { height, road }, tracks = [], ambience) {
+  let narrator, duck;
+  const volumes = {};
   let mode = tracks.length ? "recording" : "instrumental",
     queue,
     media,
@@ -113,7 +115,8 @@ export function sound(score, { height, road }, tracks = [], ambience) {
     }
     ctx = new AudioContext();
     master = gain(ctx.destination, 0.62);
-    mix = gain(master, 0.78);
+    duck = gain(master, 1);
+    mix = gain(duck, 0.78);
     scoreBus = gain(mix, mode === "instrumental" ? 1 : 0);
     music = gain(scoreBus, 1);
     steps = gain(master, 0.5);
@@ -122,7 +125,11 @@ export function sound(score, { height, road }, tracks = [], ambience) {
       forest: gain(master, 0.5),
       rain: gain(master, 0.42),
       steps,
+      voice: gain(master, 0.83),
+      effects: gain(master, 0.57),
     };
+    for (const [k, value] of Object.entries(volumes))
+      buses[k].gain.value = value;
     if (ambience) layers = soundscape(ctx, buses, ambience.files);
     const impulse = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate);
     noise = ctx.createBuffer(2, ctx.sampleRate, ctx.sampleRate);
@@ -233,8 +240,48 @@ export function sound(score, { height, road }, tracks = [], ambience) {
       master.gain.setTargetAtTime(muted ? 0 : 0.62, ctx.currentTime, 0.07);
       return muted;
     },
-    volume(which, value) {
+    say(src) {
+      if (!src && !ctx) return;
       start();
+      if (!narrator) {
+        narrator = new Audio();
+        ctx.createMediaElementSource(narrator).connect(buses.voice);
+        narrator.onended = narrator.onerror = () =>
+          duck.gain.setTargetAtTime(1, ctx.currentTime, 0.38);
+      }
+      narrator.pause();
+      duck.gain.setTargetAtTime(
+        src?.length && volumes.voice !== 0 ? 0.32 : 1,
+        ctx.currentTime,
+        0.18,
+      );
+      if (!src) return;
+      narrator.src = src;
+      narrator.play().catch(() => narrator.onended());
+    },
+    effect(i) {
+      if (!ctx) return;
+      const t = ctx.currentTime,
+        f = [392, 261.63, 329.63, 196, 523.25, 73.42, 293.66][i] || 392;
+      [1, 1.5, 2, 3].forEach((m, n) =>
+        tone(
+          buses.effects,
+          t + n * 0.059,
+          f * m,
+          0.093 / (1 + n),
+          0.019,
+          0.53 + n * 0.16,
+          "sine",
+          0,
+          f * m * (i === 5 ? 0.48 : 1.006),
+        ),
+      );
+      if (i === 3 || i === 6)
+        tone(buses.effects, t + 0.1, f * 0.5, 0.082, 0.024, 1.78, "sine");
+    },
+    volume(which, value) {
+      volumes[which] = value;
+      if (!ctx) return;
       buses[which].gain.setTargetAtTime(value, ctx.currentTime, 0.1);
     },
   };
